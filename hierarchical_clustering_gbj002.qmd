@@ -72,7 +72,7 @@ hc <- hclust(as.dist(1 - rhos@matrix), method = "average")
 hc_clusters <- cutree(hc, h = 0.25)
 cluster_sizes <- table(hc_clusters)
 big_ids <- as.numeric(names(cluster_sizes[cluster_sizes >= 20]))
-stable_ids <- c(6, 11, 23, 604, 609, 642, 649, 700, 732)
+stable_ids <- c(6, 11, 23, 604, 609, 642, 649, 700)
 ids <- sort(c(big_ids, stable_ids))
 small_ids <- as.numeric(names(cluster_sizes[cluster_sizes < 20]))
 small_ids <- setdiff(small_ids, stable_ids)
@@ -340,9 +340,7 @@ datatable(cog_results, rownames = FALSE,
 
 ## KEGG
 
-Regarding KEGG terms, there is a wide variety across the clusters. GBJ002_C009 is again related to carbohydrate metabolism, while GBJ002_C034 is related to amino acid metabolism.
-
-GBJ002_C133 is again related to cell motility pathways, while GBJ002_C020a is related to quorum sensing. Regarding replication and repair pathways, we can observe two distinct clusters: GBJ002_C158, associated to DNA replication, mismatch repair, homologous recombination and nucleotide excision repair, and GBJ002_C036, associated to nucleotide excision repair and homologous recombination. Interestingly, the second biggest cluster (GBJ002_C331) appears to be enriched in cell motility genes and different metabolic pathways, while the biggest one (GBJ002_C346) is enriched in 9 different metabolic pathways.
+Regarding KEGG terms, there is a wide variety across the clusters. GBJ002_C009 is again related to carbohydrate metabolism, while GBJ002_C034 is related to amino acid metabolism. GBJ002_C133 is again related to cell motility pathways, while GBJ002_C020a is related to quorum sensing. Regarding replication and repair pathways, we can observe two distinct clusters: GBJ002_C158, associated to DNA replication, mismatch repair, homologous recombination and nucleotide excision repair, and GBJ002_C036, associated to nucleotide excision repair and homologous recombination. Interestingly, the second biggest cluster (GBJ002_C331) appears to be enriched in cell motility genes and different metabolic pathways, while the biggest one (GBJ002_C346) is enriched in 9 different metabolic pathways.
 
 ```{r}
 #| echo: true
