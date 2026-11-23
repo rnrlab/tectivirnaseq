@@ -57,6 +57,7 @@ This section contains the annotation of the genes and the clusters to which they
 #| eval: true
 #| error: true
 #| label: clusters_composition
+#| warning: false
 #| code-fold: true
 
 gbj002_map <- make_cluster_map(gbj002_clusters, "GBJ002_clusters")
@@ -73,7 +74,8 @@ cluster_gene_table$GIL01_clusters <- factor(cluster_gene_table$GIL01_clusters, l
 cluster_gene_table$GIL16_clusters <- factor(cluster_gene_table$GIL16_clusters, levels = names(gil16_clusters))
 
 datatable(cluster_gene_table, rownames = FALSE,
-  colnames = c("Gene ID", "Element", "Start", "End", "Strand", "Gene symbol", "Description", "COG category", "Association", "Type", "Subtype", "Source", "GBJ002 cluster", "GIL01 cluster", "GIL16 cluster"),
+  colnames = c("Gene ID", "Element", "Start", "End", "Strand", "Gene symbol", "Description", "COG category",
+  "Family", "Association", "Type", "Subtype", "Source", "GBJ002 cluster", "GIL01 cluster", "GIL16 cluster"),
   filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
     autoWidth = TRUE,
     dom = "Brftip",
@@ -87,11 +89,9 @@ datatable(cluster_gene_table, rownames = FALSE,
 
 # Clusters stability
 
-To evaluate whether differences in cluster stability existed across strains, we compared the distribution of stability values obtained for each set of clusters. Under a subsampling scheme retaining 80% of genes, based on 1000 random permutations of gene subsets, a Kruskal–Wallis test revealed highly significant differences between strains (p = 2.07 × 10^-8^). Pairwise comparisons using Wilcoxon rank-sum tests showed that GBJ002 differed significantly from both GIL01 and GIL16, whereas no significant differences were observed between GIL01 and GIL16 strains. Consistently, pairwise Kolmogorov–Smirnov tests confirmed significant differences in the full distributions of stability values for comparisons involving GBJ002, with no differences detected between GIL01 and GIL16.
+To evaluate whether differences in cluster stability existed across strains, we compared the distribution of stability values obtained for each set of clusters. Under a subsampling scheme retaining 80% of genes, based on 1000 random permutations of gene subsets, a Kruskal–Wallis test revealed highly significant differences between strains (p = 4.98 × 10^-8^). Pairwise comparisons using Wilcoxon rank-sum tests showed that GBJ002 differed significantly from both GIL01 and GIL16, whereas no significant differences were observed between GIL01 and GIL16 strains. Consistently, pairwise Kolmogorov–Smirnov tests confirmed significant differences in the full distributions of stability values for comparisons involving GBJ002, with no differences detected between GIL01 and GIL16.
 
 Effect size estimates indicated that these differences were small in magnitude (r ≈ 0.10–0.12 for comparisons involving GBJ002), while the comparison between GIL01 and GIL16 showed a negligible effect size (r ≈ 0.02), consistent with their similar stability profiles. Together, these results indicate that the observed differences are driven by subtle but consistent shifts affecting a large number of clusters, rather than large changes in individual modules. Overall, these findings suggest that GIL01 and GIL16 exhibit a more stable and structured coexpression organization than GBJ002, reflecting a global but modest increase in transcriptomic modularity.
-
-When applying a more stringent subsampling scheme retaining 75% of genes, the same overall pattern was observed but with reduced statistical support. In this context, differences did not reach statistical significance, although a consistent trend towards higher stability in GIL01 and GIL16 was still apparent. Notably, effect size estimates increased under these conditions, indicating that the remaining differences were more pronounced at the level of individual clusters, but less consistent across the full dataset. This suggests that the signal underlying the observed differences is moderate in magnitude and sensitive to perturbation, with stronger subsampling emphasizing larger but less ubiquitous effects across clusters.
 
 ```{r}
 #| echo: true
@@ -145,7 +145,7 @@ datatable(effsize_df, rownames = FALSE,
 
 # Alluvial plot
 
-An alluvial plot is a type of flow diagram used to visualize how elements move or change group membership across different conditions, classifications or time points. In this case, the plot represents how gene clusters correspond across the three hierarchical clusterings. In the plot, only genes belonging to clusters of 20 or more genes (plus GIL16_C019) in at least one of the three hierarchical clusterings are shown. The strain clusters are ordered according to their distance (1 – ρ). Clusters from GBJ002 are represented twice to visualize their relationships relative to both GIL01 and GIL16. Cluster colors were assigned manually, prioritizing functional annotations in the order COG \> KEGG \> GO \> EC. The fill colors of each cluster indicate their main functional enrichment (see the legend for reference) and diagonal stripes indicate additional functional enrichments. Names in bold highlight clusters composed predominantly of genes from the prophage region, pBtic235, GIL01 and/or GIL16.
+An alluvial plot is a type of flow diagram used to visualize how elements move or change group membership across different conditions, classifications or time points. In this case, the plot represents how gene clusters correspond across the three hierarchical clusterings. In the plot, only genes belonging to big (with 20 or more genes) and stable (stability ≥ 80%) clusters in at least one of the three hierarchical clusterings are shown. The strain clusters are ordered according to their distance (1 – ρ). Clusters from GBJ002 are represented twice to visualize their relationships relative to both GIL01 and GIL16. Cluster colors were assigned manually, prioritizing functional annotations in the order COG > KEGG > GO > EC. The fill colors of each cluster indicate their main functional enrichment (see the legend for reference) and diagonal stripes indicate additional functional enrichments. Names in bold highlight clusters composed predominantly of genes from prophage region B, pBtic235, GIL01 and/or GIL16.
 
 Although the proportions of shared genes between strains are more easily seen in the lower heatmaps, the alluvial plot reveals several interesting flow patterns. For instance, GBJ002_C235 flows almost entirely into GIL01_C290, which itself flows into GIL16_C289. These transitions are driven by the presence of a large set of pBtic235 genes shared across these clusters. Moreover, the Energy production and conversion enrichment seen in GBJ002_C384 is maintained in GIL01_C092 within GIL01, and in GIL16_C100, GIL16_C025a and GIL16_C023c within GIL16. Overall, the plot highlights strong differences in hierarchical clustering patterns among the three strains, indicating substantial transcriptional reorganization across most genes.
 
@@ -460,7 +460,7 @@ gil16_gil01_heatmaps <- heatmap_comparison(comparison_matrix = gil16_gil01, rows
 
 ### Gene ratio on GIL01 clusters
 
-This heatmap reflects the gene ratio on GIL01 clusters within GBJ002 clusters. Between the two largest clusters in GBJ002 (GBJ002_C384 and GBJ002_C281), we can observe a set of bright colors in the columns, reflecting that the genes in these clusters have specialized in other clusters in GIL01. Additionally, GBJ002_C072 has subdivided into two clusters in GIL01: GIL01_C040 and GIL01_C020e. This subdivision is primarily due to gene location, as the genes in the first cluster are located upstream of those in the second cluster. In addition, a high gene ratio (0.710) between GBJ002_C235 and GIL01_C290 is observed, which is mainly due to the presence of pBtic235 genes.
+This heatmap reflects the gene ratio on GIL01 clusters within GBJ002 clusters. Between the two largest clusters in GBJ002 (GBJ002_C346 and GBJ002_C331), we can observe a set of bright colors in the columns, reflecting that the genes in these clusters have specialized in other clusters in GIL01. Additionally, GBJ002_C081 has subdivided into two clusters in GIL01: GIL01_C039 and GIL01_C020c. This subdivision is primarily due to gene location, as the genes in the first cluster are located upstream of those in the second cluster.
 
 ```{r}
 #| echo: true
@@ -474,7 +474,7 @@ gil01_gbj002_heatmaps$heatmap_rows
 
 ### Gene ratio on GBJ002 clusters
 
-This heatmap reflects the gene ratio on GBJ002 clusters within GIL01 clusters. On this occasion, we only found that the largest GIL01 cluster (GIL01_C290) is more specialized in GBJ002, specifically in GBJ002_C235 and GBJ002_C029a. Additionally, other gene ratios greater than 50% could be highlighted, as occurs between GIL01_C054 and GBJ002_C029c (gene ratio = 0.793) and GIL01_C055 and GBJ002_C034 (gene ratio = 0.588).
+This heatmap reflects the gene ratio on GBJ002 clusters within GIL01 clusters. On this occasion, we only found that the largest GIL01 cluster (GIL01_C294) is more specialized in GBJ002, specifically in GBJ002_C158, GBJ002_C102 and GBJ002_C027b. Additionally, other gene ratios greater than 50% could be highlighted, as occurs between GIL01_C048 and GBJ002_C028 (gene ratio = 0.821) and GIL01_C056b and GBJ002_C034 (gene ratio = 0.618).
 
 ```{r}
 #| echo: true
@@ -490,7 +490,7 @@ gil01_gbj002_heatmaps$heatmap_columns
 
 ### Gene ratio on GIL16 clusters
 
-This heatmap reflects the gene ratio on GIL16 clusters within GBJ002 clusters. Between the two largest clusters in GBJ002 (GBJ002_C384 and GBJ002_C281), we can observe a set of bright colors in the columns, reflecting that the genes in these clusters have specialized in other clusters in GIL16. GBJ002_C072 was subdivided into GIL01_C040 and GIL01_C020e, but on this occassion only a high conservation (gene ratio = 0.757) is found with GIL16_C074. In view of the genes shared between these clusters, the results suggest that coexpression of these tRNA genes is similar in GBJ002 and GIL16 strains. In addition, a high gene ratio (0.692) between GBJ002_C235 and GIL16_C289 is observed, which is mainly due to the presence of pBtic235 genes.
+This heatmap reflects the gene ratio on GIL16 clusters within GBJ002 clusters. Between the two largest clusters in GBJ002 (GBJ002_C346 and GBJ002_C331), we can observe a set of bright colors in the columns, reflecting that the genes in these clusters have specialized in other clusters in GIL16. GBJ002_C081 was subdivided into GIL01_C039 and GIL01_C020c, but on this occassion only a high conservation (gene ratio = 0.846) is found with GIL16_C065. In view of the genes shared between these clusters, the results suggest that coexpression of these tRNA genes is similar in GBJ002 and GIL16 strains.
 
 ```{r}
 #| echo: true
@@ -504,7 +504,7 @@ gil16_gbj002_heatmaps$heatmap_rows
 
 ### Gene ratio on GBJ002 clusters
 
-This heatmap reflects the gene ratio on GBJ002 clusters within GIL16 clusters. On this occasion, we only found that the largest GIL16 cluster (GIL16_C289) is more specialized in GBJ002, specifically in GBJ002_C235 and GBJ002_C029a. Additionally, other gene ratios greater than 50% could be highlighted, as occurs between GIL16_C074 and GBJ002_C072 (gene ratio = 0.778) and GIL16_C062b and GBJ002_C029c (gene ratio = 0.828).
+This heatmap reflects the gene ratio on GBJ002 clusters within GIL16 clusters. On this occasion, we only found that the largest GIL16 cluster (GIL16_C247) is more specialized in GBJ002, specifically in GBJ002_C158, GBJ002_C102 and GBJ002_C027b. Additionally, other gene ratios greater than 50% could be highlighted, as occurs between GIL16_C067 and GBJ002_C028 (gene ratio = 0.857) and GIL16_C065 and GBJ002_C081 (gene ratio = 0.679).
 
 ```{r}
 #| echo: true
@@ -520,7 +520,7 @@ gil16_gbj002_heatmaps$heatmap_columns
 
 ### Gene ratio on GIL16 clusters
 
-This heatmap reflects the gene ratio on GIL16 clusters within GIL01 clusters. This time, we don't find specializations as high as in previous heatmaps. Instead, we observe some low to moderate conservations when we divide the graph along the main diagonal. The only notable conservation is between GIL16_C289 and GIL01_C290 (gene ratio = 0.824), whose shared genes are mostly from pBtic235. Also, a gene ratio = 0.421 can be observed between GIL16_C019 (cluster with the GIL16 genes expressed from the P1-P2 tandem promoters) and GIL01_C055 (cluster with the majority of GIL01 genes), which corresponds to GBJ002_01361 (magnesium-translocating P-type ATPase), GBJ002_01362 (Mg^2+^ transport ATPase C), GBJ002_03168 (arginine deiminase), GBJ002_03169 (ornithine carbamoyltransferase), GBJ002_03170 (arginine-ornithine antiporter), GBJ002_03171 (carbamate kinase), GBJ002_03173 (ABC transporter permease) and GBJ002_03410 (diacylglycerol kinase) genes. These genes, therefore, appear to be associated with the expression of tectiviruses.
+This heatmap reflects the gene ratio on GIL16 clusters within GIL01 clusters. This time, we don't find specializations as high as in previous heatmaps. Instead, we observe some low to moderate conservations when we divide the graph along the main diagonal. The only notable conservation is between GIL16_C247 and GIL01_C294 (gene ratio = 0.899), whose shared genes are mostly from pBtic235. Also, a gene ratio = 0.846 can be observed between GIL16_C013 and GIL01_C058.
 
 ```{r}
 #| echo: true
@@ -534,7 +534,7 @@ gil16_gil01_heatmaps$heatmap_rows
 
 ### Gene ratio on GIL01 clusters
 
-This heatmap reflects the gene ratio on GIL01 clusters within GIL16 clusters. Again, we observe some low to moderate conservations when we divide the graph along the main diagonal. However, on this occasion, some specializations appear to be observed in GIL01. For example, GIL16_C289 has subdivided into GIL01_C290 and GIL01_C029b and GIL16_C074 into GIL01_C040 and GIL01_C020e. Additionally, between GIL16_C062b and GIL01_C054 there is a gene ratio = 0.722, with most of the shared genes corresponding to ribosomal proteins.
+This heatmap reflects the gene ratio on GIL01 clusters within GIL16 clusters. Again, we observe some low to moderate conservations when we divide the graph along the main diagonal. However, on this occasion, some specializations appear to be observed in GIL01. For example, GIL16_C065 has subdivided into GIL01_C039 and GIL01_C020c. Additionally, between GIL16_C247 and GIL01_C294 and between GIL16_C067 and GIL01_C048 there are gene ratios ≈ 0.75.
 
 ```{r}
 #| echo: true

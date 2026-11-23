@@ -144,6 +144,8 @@ par(op)
 
 # Stability
 
+In this section, a permutation test was performed to assess cluster stability. Specifically, 1000 permutations were conducted, with 20% of the genes randomly removed in each permutation. Clusters that remained consistent despite this perturbation were considered more robust and, consequently, exhibited greater stability. Based on these results, clusters containing fewer than 20 genes and showing a stability of 80% or higher were renamed for subsequent analyses.
+
 ```{r}
 #| echo: true
 #| eval: true
@@ -174,7 +176,7 @@ datatable(clusters_stability, rownames = FALSE,
 
 # Heatmap
 
-After obtaining the dendrograms, we will represent how similar they are to each other with respect to gene expression patterns. To do this, we will use the distance of all genes in each cluster from the others to obtain an average distance (1 - ρ) and graphically represent the results in an interactive heatmap. As we can see, there is a main subdivision into two branches, among which we could distinguish some superclusters based on distance. For example, GIL01_C290 and GIL01_C026a have a distance (1 - ρ) of 0.2723, i.e., raising the threshold to this value would merge them into a supercluster. The next closest would be GIL01_C029b, which has distances of 0.2729 and 0.3357 to GIL01_C290 and GIL01_C026a, respectively. Depending on the enrichment results, we could consider raising the cutoff threshold to obtain separate functions in each cluster, although for the moment we will maintain the previously defined threshold.
+After obtaining the dendrograms, we will represent how similar they are to each other with respect to gene expression patterns. To do this, we will use the distance of all genes in each cluster from the others to obtain an average distance (1 - ρ) and graphically represent the results in an interactive heatmap. As we can see, there is a main subdivision into two branches, among which we could distinguish some superclusters based on distance. For example, GIL01_C294 and GIL01_C028a have a distance (1 - ρ) of 0.2592, i.e., raising the threshold to this value would merge them into a supercluster.
 
 ```{r}
 #| echo: true
@@ -239,7 +241,7 @@ heatmaply(
 
 # Clusters composition
 
-The interactive table below displays clusters with 20 or more genes and the genes that comprise them. Above each column is a filter box that allows to filter by cluster, gene name, location, etc. At first glance, we observe that 2023 out of 5023 genes (40.27%) are located in clusters. Also, it can be observed that a large proportion of pBtic235 genes belong to cluster GIL01_C290. Regarding the prophage region (GBJ002_00964 to GBJ002_01009 genes), many of the genes are in GIL01_C055. Last but not least, GIL01 genes are mostly found in GIL01_C055.
+The interactive table below displays big (with 20 or more genes) and stable (stability ≥ 80%) clusters and the genes that comprise them. Above each column is a filter box that allows to filter by cluster, gene name, location, etc. At first glance, we observe that 2159 out of 4984 genes (43.32%) are located in clusters. Also, it can be observed that a large proportion of pBtic235 genes belong to cluster GIL01_C294. Regarding prophage region B, many of the genes are in GIL01_C056b. Last but not least, GIL01 genes are found in GIL01_C056b.
 
 ```{r}
 #| echo: true
@@ -267,6 +269,8 @@ datatable(cluster_gene_table, rownames = FALSE,
 ```
 
 # Expression plots
+
+In this section, changes in cluster expression patterns resulting from the coexpression of their constituent genes are shown. The first figure displays all clusters, with labels indicating those with an absolute DE score (|DE score|) > 0.5. This threshold identifies clusters in which more than 50% of the genes are differentially expressed in the same direction (UP or DOWN) in the Time point 60 vs 0 contrast relative to the total number of genes within the cluster. The second figure shows each cluster individually, indicating the number of upregulated and downregulated genes within each cluster for the same contrast.
 
 ```{r}
 #| echo: true
@@ -312,7 +316,7 @@ As with determining the enrichment of upregulated or downregulated genes, an enr
 
 ## COG
 
-Regarding COG categories, 9 clusters show significant enrichment comprising 7 distinct terms. Among the most notable findings are GIL01_C032b, which is enriched in genes related to cell motility (**N**), and GIL01_C029a, enriched in mobilome: prophages, transposons (**X**) category.
+Regarding COG categories, 14 clusters show significant enrichment comprising 10 distinct terms. Among the most notable findings are GIL01_C048, which contains 37 out of 48 genes related to translation, ribosomal structure and biogenesis (**J**), and GIL01_C020a, which contains 12 out of 20 genes related to amino acid transport and metabolism (**E**).
 
 ```{r}
 #| echo: true
@@ -340,7 +344,7 @@ datatable(cog_results, rownames = FALSE,
 
 ## KEGG
 
-Regarding KEGG terms, there is a wide variety across the clusters. GIL01_C032b is again related to cell motility pathways, while GIL01_C029b, GIL01_C020c and GIL01_C020d are realted to membrane transport pathways. Regarding replication and repair pathways, we can observe two distinct clusters: GIL01_C290, associated to DNA replication, homologous recombination and mismatch repair, and GIL01_C036c, associated to nucleotide excision repair. Interestingly, 9 clusters appears to be enriched in diverse metabolic pathways, which suggests a specialization in gene expression in the different reflected pathways.
+Regarding KEGG terms, 17 clusters show significant enrichment comprising 27 distinct pathways. Among the most notable findings are GIL01_C048, which contains 32 out of 48 genes related to translation subcategory, and GIL01_C020a, which contains 8 out of 20 genes related to ABC transporters pathway.
 
 ```{r}
 #| echo: true
@@ -365,7 +369,7 @@ datatable(kegg_results, rownames = FALSE,
     scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
-  formatRound(columns = c("RichFactor", "FoldEnrichment", "zScore"), digits = 2) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 ```
 
@@ -399,7 +403,7 @@ datatable(go_bp_results, rownames = FALSE,
     scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
-  formatRound(columns = c("RichFactor", "FoldEnrichment", "zScore"), digits = 2) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 
 go_mf_results <- go_enrichment_by_cluster(cluster_gene_table, all_genes, "MF")
@@ -420,7 +424,7 @@ datatable(go_mf_results, rownames = FALSE,
     scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
-  formatRound(columns = c("RichFactor", "FoldEnrichment", "zScore"), digits = 2) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 
 go_cc_results <- go_enrichment_by_cluster(cluster_gene_table, all_genes, "CC")
@@ -441,7 +445,7 @@ datatable(go_cc_results, rownames = FALSE,
     scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
-  formatRound(columns = c("RichFactor", "FoldEnrichment", "zScore"), digits = 2) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 ```
 
