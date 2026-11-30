@@ -14,7 +14,7 @@ library("tibble")
 library("forcats")
 library("propr")
 library("dendextend")
-library("fpc")
+library("quantreg")
 library("clusterProfiler")
 library("org.Bthuringiensis.eg.db")
 ```
@@ -68,35 +68,36 @@ The figure below shows a dendrogram representation of the hierarchical clusterin
 #| fig-height: 7
 
 hc <- hclust(as.dist(1 - rhos@matrix), method = "average")
-
 hc_clusters <- cutree(hc, h = 0.25)
+
 cluster_sizes <- table(hc_clusters)
-big_ids <- as.numeric(names(cluster_sizes[cluster_sizes >= 20]))
-stable_ids <- c(6, 11, 23, 604, 609, 642, 649, 700)
-ids <- sort(c(big_ids, stable_ids))
-small_ids <- as.numeric(names(cluster_sizes[cluster_sizes < 20]))
-small_ids <- setdiff(small_ids, stable_ids)
+ids <- as.numeric(names(cluster_sizes[cluster_sizes >= 20]))
+
 leaf_order <- hc$order
 clusters_in_order <- hc_clusters[leaf_order]
 clusters_left_to_right <- rle(clusters_in_order)$values
-which_big <- match(ids, clusters_left_to_right)
-which_big <- which_big[!is.na(which_big)]
+
+which_clusters <- match(ids, clusters_left_to_right)
+which_clusters <- which_clusters[!is.na(which_clusters)]
 
 x_pos <- seq_along(leaf_order)
 centers <- tapply(x_pos, clusters_in_order, mean)
-centers_big <- centers[as.character(ids)]
+centers <- centers[as.character(ids)]
 
-genes_big <- names(hc_clusters)[hc_clusters %in% ids]
-clusters_big <- hc_clusters[hc_clusters %in% ids]
+genes <- names(hc_clusters)[hc_clusters %in% ids]
+clusters <- hc_clusters[hc_clusters %in% ids]
 
 cluster_gene_table <- data.frame(
-  Cluster = clusters_big,
-  Gene = genes_big,
+  Cluster = clusters,
+  Gene = genes,
   stringsAsFactors = FALSE
 )
 
 sizes <- cluster_gene_table %>% count(Cluster, name = "Size")
-first_appearance <- cluster_gene_table %>% distinct(Cluster) %>% mutate(first_pos = row_number())
+
+first_appearance <- cluster_gene_table %>%
+  distinct(Cluster) %>%
+  mutate(first_pos = row_number())
 
 map_tbl <- sizes %>%
   left_join(first_appearance, by = "Cluster") %>%
@@ -107,33 +108,30 @@ map_tbl <- sizes %>%
     letter = if (n() > 1) num_to_letters(tie_index) else rep("", n()),
     size_lab = sprintf("%03d", Size),
     new_name = paste0("GBJ002_C", size_lab, letter)
-  ) %>% ungroup()
+  ) %>%
+  ungroup()
 
 cluster_to_name <- setNames(map_tbl$new_name, map_tbl$Cluster)
 
 cluster_gene_table <- cluster_gene_table %>%
   mutate(Cluster = cluster_to_name[as.character(Cluster)]) %>%
-  dplyr::left_join(
-    annotation,
-    by = c("Gene" = "Gene_ID")
-  )
+  dplyr::left_join(annotation, by = c("Gene" = "Gene_ID"))
 
 ids_labels <- unname(cluster_to_name[as.character(ids)])
 
-op <- par(col = "grey", xpd = NA, mar = par("mar") + c(1,0,0,0))
+op <- par(col = "grey", xpd = NA, mar = par("mar") + c(1, 0, 0, 0))
+
 plot(hc, labels = FALSE,
-     main = NA,
-     sub = NA, xlab = NA, ylab = "Distance (1 - ρ)")
-rect.hclust(hc, which = which_big, h = 0.25, border = which_big)
+     main = NA, sub = NA, xlab = NA, ylab = "Distance (1 - ρ)")
+
+rect.hclust(hc, which = which_clusters, h = 0.25, border = which_clusters)
 
 y_min <- par("usr")[3]
-text(x = centers_big,
+
+text(x = centers,
      y = y_min - 0.01 * diff(par("usr")[3:4]),
      labels = ids_labels,
-     cex = 0.5,
-     srt = 90,
-     adj = 1,
-     col = "black")
+     cex = 0.5, srt = 90, adj = 1, col = "black")
 ```
 
 ```{r}
@@ -142,28 +140,265 @@ text(x = centers_big,
 par(op)
 ```
 
-# Stability
+# Cluster robustness assessment
 
-In this section, a permutation test was performed to assess cluster stability. Specifically, 1000 permutations were conducted, with 20% of the genes randomly removed in each permutation. Clusters that remained consistent despite this perturbation were considered more robust and, consequently, exhibited greater stability. Based on these results, clusters containing fewer than 20 genes and showing a stability of 80% or higher were renamed for subsequent analyses.
+The initial cluster selection based on cluster size was subsequently complemented by an assessment of cluster robustness. This analysis had two main objectives: to determine how consistently the selected clusters were recovered after perturbation of the gene set and to evaluate whether smaller clusters initially excluded by the size criterion showed sufficient robustness to warrant their inclusion in subsequent analyses. Cluster stability was therefore quantified and interpreted relative to null expectations that accounted for cluster size and the statistical structure of each dataset.
 
 ```{r}
 #| echo: true
 #| eval: true
 #| error: true
-#| label: clusters_stability
+#| label: cluster_robustness_assesment
 #| code-fold: true
 
-clusters_ids <- sort(c(ids, small_ids))
+clusters_stability <- readRDS("clusters_stability_GBJ002_B10000_ncores32.rds")
 
-clusters_list <- lapply(clusters_ids, function(id) {
-  names(hc_clusters)[hc_clusters == id]
-})
+clusters_stability_diagnostic <- readRDS("clusters_stability_GBJ002_B1000_frac080_diagnostic_ncores32.rds")
 
-names(clusters_list) <- clusters_ids
+null_gbj002 <- readRDS("clusters_stability_parametric_null_all_sizes_GBJ002_K100_B1000_frac080_ncores32.rds")
+null_gil01 <- readRDS("clusters_stability_parametric_null_all_sizes_GIL01_K100_B1000_frac080_ncores32.rds")
+null_gil16 <- readRDS("clusters_stability_parametric_null_all_sizes_GIL16_K100_B1000_frac080_ncores32.rds")
 
-clusters_stability <- compute_stability(clusters = clusters_ids, strain = "GBJ002", frac = 0.80, B = 1000)
+size_null <- readRDS("cluster_size_null_GBJ002_K10000_h025_ncores32.rds")
+```
+
+## Cluster stability estimation
+
+Cluster stability was assessed by repeatedly perturbing the gene set and reconstructing the complete coexpression clustering. For each strain, 10,000 subsampling iterations were performed, randomly retaining 80% of the genes in each iteration. Proportionality (ρ) was recalculated for every subsampled dataset, followed by average-linkage hierarchical clustering and dendrogram cutting at *h* = 0.25, using the same procedure applied to the original data.
+
+For each original cluster, the genes retained in a given iteration were compared with the corresponding cluster recovered after reclustering and their overlap was quantified using the Jaccard index. Cluster stability was defined as the mean Jaccard index across valid iterations, with higher values indicating greater robustness to gene subsampling. The standard deviation (SD), standard error (SE), number of valid iterations (*N* valid) and percentage of valid iterations were additionally retained to characterize the precision and reliability of each stability estimate.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: cluster_stability_estimation
+#| code-fold: true
+
+clusters_stability$percent_valid <- clusters_stability$`% valid` / 100
+clusters_stability$`% valid` <- NULL
+
+clusters_stability <- clusters_stability %>%
+  mutate(Cluster_name = unname(cluster_to_name[as.character(Cluster)]),
+         .after = Cluster) %>%
+  arrange(desc(Size))
 
 datatable(clusters_stability, rownames = FALSE,
+          filter = "top", extensions = c("Buttons", "Scroller"),
+          options = list(
+            autoWidth = TRUE,
+            dom = "Brftip",
+            buttons = c("copy", "csv", "excel"),
+            scrollY = 400,
+            scroller = TRUE,
+            deferRender = TRUE
+          )) %>%
+  formatPercentage(columns = c("Stability", "SD", "SE", "percent_valid"), digits = 2)
+```
+
+## Validation of the subsampling procedure
+
+Because each subsampling iteration retained 80% of the genes globally, the fraction of genes retained from any individual cluster could vary between iterations, particularly for small clusters. We therefore evaluated whether the stability estimates could be affected by iterations in which only a small proportion of the original cluster remained available for comparison. This diagnostic analysis was performed using 1000 subsampling iterations and recorded the fraction of genes retained from each cluster in every valid iteration.
+
+The diagnostic analysis showed that the mean fraction of genes retained per cluster remained close to the expected 80% across cluster sizes. However, the behaviour of the smallest clusters was strongly affected by their limited number of genes. Clusters containing two or three genes had a substantially lower proportion of valid iterations, because subsampling frequently left fewer than two genes available for comparison. In contrast, clusters containing four or more genes were evaluable in the great majority of iterations and the proportion of valid iterations rapidly approached 100% as cluster size increased. Furthermore, iterations retaining less than 50% of the genes from a cluster became increasingly rare with cluster size and were effectively absent for larger clusters. Based on these results, clusters containing fewer than four genes were excluded from subsequent robustness assessment, while no additional filtering based on the fraction of retained genes was considered necessary for clusters of size ≥ 4.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: validation_subsampling_procedure
+#| code-fold: true
+
+diagnostic_by_size <- clusters_stability_diagnostic %>%
+  group_by(Size) %>%
+  summarise(
+    N_clusters = n(),
+    N_valid = mean(N_valid),
+    percent_valid = mean(percent_valid),
+    retained_mean = mean(retained_mean),
+    retained_Q05 = mean(retained_Q05),
+    retained_below_50 = mean(retained_below_50),
+    .groups = "drop"
+  )
+
+datatable(diagnostic_by_size, rownames = FALSE,
+          colnames = c("Size", "Number of clusters", "Valid permutations", "Valid permutations percentage",
+                       "Retained mean", "Retained Q5", "Retained below 50"),
+          filter = "top", extensions = c("Buttons", "Scroller"),
+          options = list(
+            autoWidth = TRUE,
+            dom = "Brftip",
+            buttons = c("copy", "csv", "excel"),
+            scrollY = 400,
+            scroller = TRUE,
+            deferRender = TRUE
+          )) %>%
+  formatRound(columns = "N_valid", digits = 2) %>%
+  formatPercentage(
+    columns = c("percent_valid", "retained_mean", "retained_Q05", "retained_below_50"),
+    digits = 2
+  )
+
+ggplot(diagnostic_by_size, aes(x = Size, y = percent_valid)) +
+  geom_point() +
+  geom_line() +
+  geom_hline(yintercept = 0.95, linetype = "dashed", colour = "red") +
+  scale_y_continuous(labels = scales::percent_format()) +
+  labs(x = "Cluster size", y = "Valid iterations") +
+  theme_classic()
+
+ggplot(diagnostic_by_size, aes(x = Size)) +
+  geom_line(aes(y = retained_mean, colour = "Mean")) +
+  geom_point(aes(y = retained_mean, colour = "Mean")) +
+  geom_line(aes(y = retained_Q05, colour = "5th percentile")) +
+  geom_point(aes(y = retained_Q05, colour = "5th percentile")) +
+  geom_hline(yintercept = 0.80, linetype = "dashed") +
+  scale_y_continuous(labels = scales::percent_format()) +
+  scale_colour_manual(values = c("Mean" = "black", "5th percentile" = "red")) +
+  labs(x = "Cluster size", y = "Retained genes", colour = NULL) +
+  theme_classic()
+
+ggplot(diagnostic_by_size, aes(x = Size, y = retained_below_50)) +
+  geom_point() +
+  geom_line() +
+  scale_y_continuous(labels = scales::percent_format()) +
+  labs(x = "Cluster size", y = "Iterations with < 50% of genes retained") +
+  theme_classic()
+```
+
+## Null model for cluster robustness
+
+Although cluster stability quantifies the reproducibility of an observed cluster under gene subsampling, its absolute value does not indicate whether the observed robustness is greater than expected from the statistical properties of the data and the clustering procedure itself. A parametric null model was therefore used to establish size-dependent expectations for cluster stability and to provide a data-driven reference for evaluating clusters that were not retained by the initial size criterion.
+
+### Parametric null model
+
+For each strain, a parametric null model was generated from the original count data using DESeq2. Gene counts were modelled using a negative binomial distribution with a design including both replicate and time-point effects (`~ Replicate + Time_point`). This approach preserved differences in sequencing depth among samples, gene-specific mean expression and dispersion, temporal responses and replicate-associated effects, while removing residual gene-to-gene dependence by simulating each gene independently.
+
+A total of 100 independent null datasets were generated for each strain. Each simulated dataset was subjected to the same coexpression workflow as the observed data: proportionality (ρ) was recalculated, average-linkage hierarchical clustering was performed and the dendrogram was cut at *h* = 0.25. The stability of every resulting null cluster containing at least four genes was then estimated using 1000 gene-subsampling iterations with an 80% retention fraction. Across the three strains, this procedure generated 95278 null clusters, providing an empirical reference distribution of cluster stability over a broad range of cluster sizes.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: parametric_null_model
+#| code-fold: true
+
+data.frame(
+  Strain = "GBJ002",
+  K = null_gbj002$parameters$K,
+  B = null_gbj002$parameters$B,
+  Fraction = null_gbj002$parameters$frac,
+  N_null_clusters = nrow(null_gbj002$null_clusters),
+  Min_size = min(null_gbj002$null_clusters$Size),
+  Max_size = max(null_gbj002$null_clusters$Size)
+)
+```
+
+### Size-dependent null stability
+
+Null cluster stability showed a strong dependence on cluster size. Small clusters could achieve high stability values under the null model considerably more frequently than larger clusters, whereas the upper tail of the null stability distribution generally decreased as cluster size increased. Consequently, applying a single stability threshold to all clusters would impose different levels of stringency depending on cluster size.
+
+The null distributions also differed among strains, indicating that the stability expected under the null was influenced by the statistical structure of each dataset. These differences were retained rather than removed, as each null model was designed to reproduce the strain-specific properties of the corresponding expression dataset. Cluster robustness was therefore evaluated using a size-dependent reference rather than a fixed stability threshold.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: size-dependent_null_stability
+#| code-fold: true
+
+null_small <- null_gbj002$null_clusters %>%
+  filter(Size >= 4, Size < 20)
+
+null_small_summary <- null_small %>%
+  group_by(Size) %>%
+  summarise(
+    N_null = n(),
+    Null_median = median(Stability),
+    Null_Q95 = quantile(Stability, 0.95),
+    Null_Q99 = quantile(Stability, 0.99),
+    .groups = "drop"
+  )
+
+datatable(null_small_summary, rownames = FALSE,
+          filter = "top", extensions = c("Buttons", "Scroller"),
+          options = list(
+            autoWidth = TRUE,
+            dom = "Brftip",
+            buttons = c("copy", "csv", "excel"),
+            scrollY = 400,
+            scroller = TRUE,
+            deferRender = TRUE
+          )) %>%
+  formatPercentage(columns = c("Null_median", "Null_Q95", "Null_Q99"), digits = 2)
+
+ggplot(null_small_summary, aes(x = Size)) +
+  geom_line(aes(y = Null_Q95, colour = "Q95")) +
+  geom_point(aes(y = Null_Q95, colour = "Q95")) +
+  geom_line(aes(y = Null_Q99, colour = "Q99")) +
+  geom_point(aes(y = Null_Q99, colour = "Q99")) +
+  scale_y_continuous(labels = scales::percent_format()) +
+  scale_colour_manual(values = c("Q95" = "black", "Q99" = "red")) +
+  labs(x = "Cluster size", y = "Null stability", colour = NULL) +
+  theme_classic()
+```
+
+### Common robustness threshold for small clusters
+
+To establish a single robustness criterion applicable to all three strains, the upper tail of the null stability distribution was modelled as a continuous function of cluster size. For each strain, the conditional 95th percentile of null stability was estimated by quantile regression using a natural spline of log-transformed cluster size. A common conservative threshold was then defined, for each cluster size, as the highest predicted Q95 among the three strain-specific null models.
+
+Clusters containing 4–19 genes were considered robust when their observed stability exceeded this common size-dependent Q95 threshold. A more stringent Q99 envelope was additionally calculated to identify clusters showing exceptionally high robustness. The sensitivity of the classification to spline flexibility was evaluated using 3–5 degrees of freedom; the Q95 classification was identical across all three models, while the Q99 classification differed for only one borderline GBJ002 cluster. Four degrees of freedom were therefore retained for the primary analysis.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: common_robustness_threshold
+#| warning: false
+#| code-fold: true
+
+null_gbj002$null_clusters$Strain <- "GBJ002"
+null_gil01$null_clusters$Strain <- "GIL01"
+null_gil16$null_clusters$Strain <- "GIL16"
+
+null_all <- rbind(null_gbj002$null_clusters, null_gil01$null_clusters, null_gil16$null_clusters)
+
+null_small_all <- null_all %>% filter(Size >= 4, Size < 20)
+
+strains <- c("GBJ002", "GIL01", "GIL16")
+
+fit_q95 <- lapply(strains, function(s) {
+  rq(Stability ~ splines::ns(log(Size), df = 4), tau = 0.95,
+     data = null_small_all[null_small_all$Strain == s, ])
+})
+
+names(fit_q95) <- strains
+
+common_threshold <- data.frame(Size = 4:19)
+
+q95_predictions <- sapply(strains, function(s) {
+  predict(fit_q95[[s]], newdata = common_threshold)
+})
+
+common_threshold$Q95 <- apply(q95_predictions, 1, max)
+
+fit_q99 <- lapply(strains, function(s) {
+  rq(Stability ~ splines::ns(log(Size), df = 4), tau = 0.99,
+     data = null_small_all[null_small_all$Strain == s, ])
+})
+
+names(fit_q99) <- strains
+
+q99_predictions <- sapply(strains, function(s) {
+  predict(fit_q99[[s]], newdata = common_threshold)
+})
+
+common_threshold$Q99 <- apply(q99_predictions, 1, max)
+
+datatable(common_threshold, rownames = FALSE) %>%
+  formatPercentage(columns = c("Q95", "Q99"), digits = 2)
+
+datatable(common_threshold, rownames = FALSE,
   filter = "top", extensions = c("Buttons", "Scroller"), options = list(
     autoWidth = TRUE,
     dom = "Brftip",
@@ -171,12 +406,255 @@ datatable(clusters_stability, rownames = FALSE,
     scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
-  formatPercentage(columns = "Stability", digits = 2)
+  formatPercentage(columns = c("Q95", "Q99"), digits = 2)
+
+size_grid <- data.frame(Size = seq(4, 19, by = 0.1))
+
+q95_grid <- sapply(strains, function(s) {
+  predict(fit_q95[[s]], newdata = size_grid)
+})
+
+plot_data <- data.frame(
+  Size = rep(size_grid$Size, 3),
+  Q95 = as.vector(q95_grid),
+  Strain = rep(strains, each = nrow(size_grid))
+)
+
+common_grid <- data.frame(
+  Size = size_grid$Size,
+  Q95 = apply(q95_grid, 1, max)
+)
+
+ggplot(plot_data, aes(x = Size, y = Q95, colour = Strain)) +
+  geom_line(linewidth = 0.8) +
+  geom_line(data = common_grid, aes(x = Size, y = Q95),
+            inherit.aes = FALSE, colour = "black", linewidth = 1.2,
+            linetype = "dashed") +
+  scale_y_continuous(labels = scales::percent_format()) +
+  labs(x = "Cluster size", y = "Null Q95 stability") +
+  theme_classic()
+
+q95_common <- setNames(common_threshold$Q95, common_threshold$Size)
+q99_common <- setNames(common_threshold$Q99, common_threshold$Size)
+
+small <- clusters_stability %>%
+  dplyr::filter(Size >= 4, Size < 20) %>%
+  dplyr::select(-Cluster_name) %>%
+  mutate(
+    Null_Q95 = q95_common[as.character(Size)],
+    Null_Q99 = q99_common[as.character(Size)],
+    Robustness = case_when(
+      Stability > Null_Q99 ~ "Very robust",
+      Stability > Null_Q95 ~ "Robust",
+      TRUE ~ "Within null"
+    )
+  ) %>%
+  arrange(desc(Size), desc(Stability))
+
+datatable(small, rownames = FALSE,
+  filter = "top", extensions = c("Buttons", "Scroller"), options = list(
+    autoWidth = TRUE,
+    dom = "Brftip",
+    buttons = c("copy", "csv", "excel"),
+    scrollY = 400,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatPercentage(columns = c("Stability", "SD", "SE", "percent_valid",
+                                "Null_Q95", "Null_Q99"), digits = 2)
+```
+
+## Robustness assessment of large clusters
+
+Clusters containing 20 or more genes were retained independently of their stability, but their robustness was further characterized relative to null clusters of comparable size from the same strain. Because the number of null clusters decreased substantially as cluster size increased, an adaptive size window was used rather than estimating independent stability thresholds for every exact cluster size.
+
+For each observed large cluster, null clusters were initially selected within ±2% of its size. The window was progressively expanded to ±5%, ±10%, ±15% and finally ±20% until at least 100 null clusters were available. When this minimum could not be reached within the ±20% limit, the null reference was considered insufficient for reliable stability characterization. For evaluable clusters, the observed stability was compared with the local null distribution and classified as *very robust* when exceeding the local Q99, *robust* when exceeding Q95 but not Q99, or *within null* otherwise. These categories were used only to characterize robustness and did not affect the retention of clusters containing 20 or more genes.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: robustness_assessment_largw_clusters
+#| code-fold: true
+
+large <- clusters_stability %>% filter(Size >= 20)
+
+large_evaluation <- do.call(
+ rbind,
+ lapply(seq_len(nrow(large)), function(i) {
+  evaluate_large_cluster(
+   cluster_id = large$Cluster[i],
+   size = large$Size[i],
+   stability = large$Stability[i],
+   null_data = null_gbj002$null_clusters
+  )
+ })
+)
+
+large_evaluation <- large_evaluation %>%
+ mutate(Cluster_name = unname(cluster_to_name[as.character(Cluster)]),
+        .after = Cluster) %>%
+ arrange(desc(Size))
+
+datatable(large_evaluation, rownames = FALSE,
+  filter = "top", extensions = c("Buttons", "Scroller"), options = list(
+    autoWidth = TRUE,
+    dom = "Brftip",
+    buttons = c("copy", "csv", "excel"),
+    scrollY = 400,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatPercentage(columns = c("Stability", "Null_median", "Null_Q95",
+                                "Null_Q99", "Null_percentile"), digits = 2)
+
+table(large_evaluation$Robustness)
+```
+
+## Null assessment of large-cluster size
+
+The occurrence of large clusters was additionally evaluated independently of their stability. Because a lack of size-matched null clusters does not necessarily imply that an observed cluster size is itself exceptional, a second parametric null analysis was performed specifically to characterize the distribution of cluster sizes produced by the clustering procedure.
+
+For each strain, 10000 independent null count matrices were generated using the same negative binomial model described above and subjected to the same proportionality calculation, average-linkage hierarchical clustering and dendrogram cutting at *h* = 0.25. No internal stability subsampling was performed in this analysis. Instead, the size of every null cluster and the maximum cluster size generated in each independent null dataset were recorded.
+
+For each observed cluster containing at least 20 genes, size rarity was quantified as the proportion of independent null datasets that generated at least one cluster of equal or greater size. An empirical size probability was calculated using a +1 correction. Clusters with empirical probabilities ≤ 0.05 were considered rare in size, whereas those with probabilities ≤ 0.01 were considered extreme in size. This analysis was interpreted independently of the stability-based robustness classification.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: null_assessment_large-cluster_size
+#| code-fold: true
+
+datatable(size_null$max_size_summary, rownames = FALSE,
+  filter = "top", extensions = "Buttons", options = list(
+    autoWidth = TRUE,
+    dom = "Brftip",
+    buttons = c("copy", "csv", "excel"),
+    deferRender = TRUE)) %>%
+  formatRound(columns = "Value", digits = 2)
+
+ggplot(size_null$dataset_summary, aes(x = Max_cluster_size)) +
+ geom_histogram(binwidth = 5, colour = "black", fill = "grey80") +
+ geom_vline(xintercept = quantile(size_null$dataset_summary$Max_cluster_size, 0.95),
+            linetype = "dashed", colour = "red") +
+ geom_vline(xintercept = quantile(size_null$dataset_summary$Max_cluster_size, 0.99),
+            linetype = "dashed", colour = "blue") +
+ labs(x = "Maximum cluster size per null dataset",
+      y = "Number of null datasets") +
+ theme_classic()
+
+size_evaluation <- evaluate_size_rarity(
+  clusters_stability,
+  size_null
+  ) %>%
+  mutate(Cluster_name = unname(cluster_to_name[as.character(Cluster)]),
+          .after = Cluster) %>%
+  arrange(desc(Size))
+
+datatable(size_evaluation, rownames = FALSE,
+  filter = "top", extensions = c("Buttons", "Scroller"), options = list(
+    autoWidth = TRUE,
+    dom = "Brftip",
+    buttons = c("copy", "csv", "excel"),
+    scrollY = 400,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatPercentage(columns = c("Stability", "SD", "SE",
+                               "percent_valid", "Size_percentile"), digits = 2) %>%
+  formatSignif(columns = "p_size", digits = 2)
+
+table(size_evaluation$Size_class)
+```
+
+## Final cluster selection
+
+The final cluster set combined the initial size-based selection with the robustness assessment described above. Clusters containing fewer than four genes were excluded because their stability could not be evaluated reliably under gene subsampling. Clusters containing 4–19 genes were retained only when their observed stability exceeded the common size-dependent Q95 threshold, whereas clusters containing 20 or more genes were retained independently of their stability. The Q99 threshold was used as an additional indicator of exceptionally high robustness but did not constitute a separate inclusion criterion.
+
+Accordingly, the final set comprised all clusters with at least 20 genes together with smaller clusters that showed stability above the common Q95 null expectation. Stability and size-null classifications of large clusters were retained as complementary annotations rather than exclusion criteria.
+
+```{r}
+#| echo: true
+#| eval: true
+#| error: true
+#| label: final_cluster_selection
+#| code-fold: true
+
+rescued_ids <- small %>%
+ filter(Robustness %in% c("Robust", "Very robust")) %>%
+ pull(Cluster)
+
+ids <- sort(unique(c(ids, rescued_ids)))
+
+genes <- names(hc_clusters)[hc_clusters %in% ids]
+clusters <- hc_clusters[hc_clusters %in% ids]
+
+cluster_gene_table <- data.frame(
+ Cluster = clusters,
+ Gene = genes,
+ stringsAsFactors = FALSE
+)
+
+sizes <- cluster_gene_table %>% count(Cluster, name = "Size")
+
+first_appearance <- cluster_gene_table %>%
+ distinct(Cluster) %>%
+ mutate(first_pos = row_number())
+
+map_tbl <- sizes %>%
+ left_join(first_appearance, by = "Cluster") %>%
+ arrange(Size, first_pos) %>%
+ group_by(Size) %>%
+ mutate(
+  tie_index = row_number(),
+  letter = if (n() > 1) num_to_letters(tie_index) else rep("", n()),
+  size_lab = sprintf("%03d", Size),
+  new_name = paste0("GBJ002_C", size_lab, letter)
+ ) %>%
+ ungroup()
+
+cluster_to_name <- setNames(map_tbl$new_name, map_tbl$Cluster)
+
+cluster_gene_table <- cluster_gene_table %>%
+  mutate(Cluster = unname(cluster_to_name[as.character(Cluster)])) %>%
+  left_join(annotation, by = c("Gene" = "Gene_ID"))
+
+final_clusters <- data.frame(Cluster = ids) %>%
+ left_join(
+  clusters_stability %>%
+   dplyr::select(Cluster, Size, Stability, SD, SE, N_valid, percent_valid),
+  by = "Cluster"
+ ) %>%
+ mutate(
+  Cluster_name = unname(cluster_to_name[as.character(Cluster)]),
+  Selection = if_else(Size >= 20,
+                      "Size >= 20",
+                      "Robust small cluster"),
+  Robustness = case_when(
+   Size < 20 & Stability > q99_common[as.character(Size)] ~ "Very robust",
+   Size < 20 & Stability > q95_common[as.character(Size)] ~ "Robust",
+   Size >= 20 ~ large_evaluation$Robustness[
+    match(Cluster, large_evaluation$Cluster)
+   ]
+  )
+ ) %>%
+ arrange(desc(Size))
+
+datatable(final_clusters, rownames = FALSE,
+  filter = "top", extensions = c("Buttons", "Scroller"), options = list(
+    autoWidth = TRUE,
+    dom = "Brftip",
+    buttons = c("copy", "csv", "excel"),
+    scrollY = 400,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatPercentage(columns = c("Stability", "SD", "SE", "percent_valid"), digits = 2)
+
+table(final_clusters$Selection)
+table(final_clusters$Robustness, useNA = "ifany")
 ```
 
 # Heatmap
 
-After obtaining the dendrograms, we will represent how similar they are to each other with respect to gene expression patterns. To do this, we will use the distance of all genes in each cluster from the others to obtain an average distance (1 - ρ) and graphically represent the results in an interactive heatmap. As we can see, there is a main subdivision into two branches, among which we could distinguish some superclusters based on distance. For example, GBJ002_C346 and GBJ002_C021a have a distance (1 - ρ) of 0.2615, i.e., raising the threshold to this value would merge them into a supercluster.
+After selecting the final clusters, we will represent how similar they are to each other with respect to gene expression patterns. To do this, we will use the distance of all genes in each cluster from the others to obtain an average distance (1 - ρ) and graphically represent the results in an interactive heatmap. As we can see, there is a main subdivision into two branches, among which we could distinguish some superclusters based on distance. For example, GBJ002_C346 and GBJ002_C021a have a distance (1 - ρ) of 0.2615, i.e., raising the threshold to this value would merge them into a supercluster.
 
 ```{r}
 #| echo: true

@@ -2,8 +2,8 @@ Colour	Category
 #FF0000	Translation, ribosomal structure and biogenesis
 #FF9900	Transcription
 #FFFF00	Replication, recombination and repair
-#99FF00	Cell cycle control, cell division and chromosome partitioning
 #FFC600	Chromatin structure and dynamics
+#99FF00	Cell cycle control, cell division and chromosome partitioning
 #FF008A	Defense mechanisms
 #0000FF	Signal transduction mechanisms
 #9EC928	Cell wall/membrane/envelope biogenesis and transport
@@ -17,7 +17,7 @@ Colour	Category
 #727DCC	Cofactors and vitamins transport and metabolism
 #5C5A1B	Lipid transport and metabolism
 #0099FF	Inorganic ion transport and metabolism
-#FFCC99	Secondary metabolites biosynthesis, transport and catabolism
+#FFCC99	Secondary metabolism
 #D6AADF	Unknown function
 #FF9999	Heterogeneous enrichments
 #BFBFBF	Ambiguous enrichment

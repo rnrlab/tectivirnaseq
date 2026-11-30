@@ -13,65 +13,104 @@ num_to_letters <- function(n) {
   })
 }
 
-compute_stability <- function(clusters, strain, frac = 0.80, B = 100, seed = 0) {
-  
-  jaccard_mat <- matrix(0, nrow = length(clusters), ncol = B)
+evaluate_large_cluster <- function(cluster_id, size, stability, null_data,
+                                   min_null = 100,
+                                   windows = c(0.02, 0.05, 0.10, 0.15, 0.20)) {
 
-  set.seed(seed)
-  
-  for (b in 1:B) {
-    
-    keep <- sample(rownames(counts),
-                   size = floor(frac * nrow(counts)),
-                   replace = FALSE)
-    
-    counts_sub <- counts[keep, ]
-    
-    rhos_sub <- suppressMessages(propr(t(counts_sub), metric = "rho"))
-    d_sub <- as.dist(1 - rhos_sub@matrix)
-    hc_sub <- hclust(d_sub, method = "average")
-    clusters_sub <- cutree(hc_sub, h = 0.25)
-    
-    for (i in seq_along(clusters)) {
-      
-      original_genes <- clusters_list[[i]]
-      original_genes <- intersect(original_genes, keep)
-      
-      if (length(original_genes) < 5) next
-      
-      tab <- table(clusters_sub[original_genes])
-      best_cluster <- names(which.max(tab))
-      
-      recovered_genes <- names(clusters_sub)[clusters_sub == best_cluster]
-      
-      inter <- length(intersect(original_genes, recovered_genes))
-      union <- length(union(original_genes, recovered_genes))
-      
-      jaccard_mat[i, b] <- inter / union
-    }
+ selected_null <- NULL
+ selected_window <- NA_real_
+
+ for (w in windows) {
+
+  size_min <- max(4, floor(size * (1 - w)))
+  size_max <- ceiling(size * (1 + w))
+
+  candidate_null <- null_data[
+   null_data$Size >= size_min &
+   null_data$Size <= size_max &
+   !is.na(null_data$Stability), ]
+
+  if (nrow(candidate_null) >= min_null) {
+   selected_null <- candidate_null
+   selected_window <- w
+   break
   }
-  
-  stability <- rowMeans(jaccard_mat, na.rm = TRUE)
-  
-  cluster_names <- sapply(clusters, function(id) {
-    if (!is.na(cluster_to_name[as.character(id)])) {
-      cluster_to_name[as.character(id)]
-    } else {
-      paste0(strain, "_SC", sprintf("%04d", id))
-    }
-  })
-  
-  stab_big <- data.frame(
-    Cluster = cluster_names,
-    Size = as.numeric(cluster_sizes[as.character(clusters)]),
-    Stability = stability
+ }
+
+ if (is.null(selected_null)) {
+
+  w <- max(windows)
+  size_min <- max(4, floor(size * (1 - w)))
+  size_max <- ceiling(size * (1 + w))
+
+  selected_null <- null_data[
+   null_data$Size >= size_min &
+   null_data$Size <= size_max &
+   !is.na(null_data$Stability), ]
+
+  return(data.frame(
+   Cluster = cluster_id,
+   Size = size,
+   Stability = stability,
+   Window_percent = 100 * w,
+   Null_size_min = size_min,
+   Null_size_max = size_max,
+   N_null = nrow(selected_null),
+   Null_median = if (nrow(selected_null) > 0) median(selected_null$Stability) else NA_real_,
+   Null_Q95 = NA_real_,
+   Null_Q99 = NA_real_,
+   Null_percentile = NA_real_,
+   Robustness = "Insufficient null"
+  ))
+ }
+
+ null_values <- selected_null$Stability
+ null_q95 <- unname(quantile(null_values, 0.95))
+ null_q99 <- unname(quantile(null_values, 0.99))
+
+ robustness <- if (stability > null_q99) {
+  "Very robust"
+ } else if (stability > null_q95) {
+  "Robust"
+ } else {
+  "Within null"
+ }
+
+ data.frame(
+  Cluster = cluster_id,
+  Size = size,
+  Stability = stability,
+  Window_percent = 100 * selected_window,
+  Null_size_min = min(selected_null$Size),
+  Null_size_max = max(selected_null$Size),
+  N_null = length(null_values),
+  Null_median = median(null_values),
+  Null_Q95 = null_q95,
+  Null_Q99 = null_q99,
+  Null_percentile = mean(null_values < stability),
+  Robustness = robustness
+ )
+}
+
+evaluate_size_rarity <- function(observed_data, size_null) {
+
+ observed_large <- observed_data %>%
+  filter(Size >= 20)
+
+ max_sizes <- size_null$dataset_summary$Max_cluster_size
+ K <- length(max_sizes)
+
+ observed_large %>%
+  mutate(
+   N_null_datasets_ge_size = sapply(Size, function(s) sum(max_sizes >= s)),
+   Size_percentile = sapply(Size, function(s) mean(max_sizes < s)),
+   p_size = (1 + N_null_datasets_ge_size) / (K + 1),
+   Size_class = case_when(
+    p_size <= 0.01 ~ "Extreme size",
+    p_size <= 0.05 ~ "Rare size",
+    TRUE ~ "Within null size"
+   )
   )
-  
-  stab_big <- stab_big[order(-stab_big$Stability), ]
-  
-  rownames(stab_big) <- NULL
-  
-  return(stab_big)
 }
 
 clusters_expression <- function(expression_matrix, metadata, time_points,
@@ -1466,18 +1505,21 @@ network_hist <- function(x,
 }
 
 apl <- function(g) {
-  n <- vcount(g)
 
-  apl_values <- sapply(seq_len(n), function(i) {
-    q <- as.numeric(distances(g, v = V(g)[i]))
-    finite <- is.finite(q)
-    finite[i] <- FALSE
-    num <- sum(q[finite], na.rm = TRUE)
-    den <- sum(finite)
-    if (den > 0) num / den else NA_real_
-  })
+  d <- distances(g)
 
-  names(apl_values) <- if (!is.null(V(g)$name)) V(g)$name else as.character(seq_len(n))
+  diag(d) <- NA_real_
+  d[!is.finite(d)] <- NA_real_
+
+  apl_values <- rowMeans(d, na.rm = TRUE)
+
+  apl_values[is.nan(apl_values)] <- NA_real_
+
+  names(apl_values) <- if (!is.null(V(g)$name)) {
+    V(g)$name
+  } else {
+    as.character(seq_len(vcount(g)))
+  }
 
   apl_values
 }

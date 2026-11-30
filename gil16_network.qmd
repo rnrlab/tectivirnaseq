@@ -45,7 +45,7 @@ For the GIL16 networks, the selected threshold was 0.83, i.e., all coexpressions
 
 pseudocount <- min(counts[counts > 0])/10
 counts <- counts + pseudocount
-counts <- counts[c(1:4934, 4968:5000), 25:36]
+counts <- counts[c(1:4951, 4985:5017), 25:36]
 all_genes <- rownames(counts)
 
 rhos <- propr(t(counts), metric = "rho")
@@ -267,7 +267,7 @@ network_hist(harmonic_centrality_pos, xlab = "Harmonic centrality")
 
 Eigenvector centrality measures how important a node is in a network by considering not only how many connections it has, but also how important its neighbors are. A node gets a high score if it is connected to other nodes that are themselves well connected. This reflects a recursive idea: being connected to important nodes makes a node more important in return. As a result, nodes with high eigenvector centrality tend to belong to dense groups or cliques, where many nodes are interconnected. From a mathematical perspective, these scores come from the main eigenvector of the network's adjacency matrix, which captures the strongest overall pattern of connections in the network.
 
-In the lower histogram, we observe that more than 93% of the nodes have a low eigenvector centrality, while less than 0.5% exceed a value of 0.8.
+In the lower histogram, we observe that more than 93% of the nodes have a low eigenvector centrality, while 21 nodes exceed a value of 0.8.
 
 ```{r}
 #| echo: true
@@ -324,7 +324,7 @@ The table below shows the edge betweenness values ​​for each pair of genes t
 
 -   **Chromosome–pBtic235**: capsule synthesis protein CapA domain-containing protein (GBJ002_04558) gene with tRNA-Asn(gtt) (GBJ002_05160) gene.
 
--   **Chromosome-GIL16**: ArsR family transcriptional regulator (GBJ002_03413) gene with DNA, RNA and nucleotide metabolism (GIL16_07) gene.
+-   **Chromosome-GIL16**: Bacterial transcription activator effector binding domain-containing protein (GBJ002_02156) gene with cycle regulator protein (GIL16_01) gene.
 
 -   **pBtic235–pBtic235**: tRNA-Asn(gtt) (GBJ002_05160) gene with tRNA-Leu(tag) (GBJ002_05161) gene.
 
@@ -525,7 +525,7 @@ sprintf("All %d nodes have %s triangles.", as.integer(table(triangles_neg)), nam
 
 #### Harmonic centrality
 
-The harmonic centrality of a vertex is the mean inverse distance to all other vertices. The inverse distance to an unreachable vertex is considered to be zero. Since some nodes are disconnected, this metric allows us to determine how central their position is in the network. In this way, it is the equivalent of closeness for disconnected networks. In the histogram below, we can observe that most nodes have a harmonic centrality between 0.6 and 2 (although there is also a significant portion of nodes concentrated in values ​​close to 0, i.e., nodes not in the major component), while only five nodes exceed a value of 2.2. In other words, only a few genes occupy a very central position (i.e., are close to the rest) in the negative coexpression network.
+The harmonic centrality of a vertex is the mean inverse distance to all other vertices. The inverse distance to an unreachable vertex is considered to be zero. Since some nodes are disconnected, this metric allows us to determine how central their position is in the network. In this way, it is the equivalent of closeness for disconnected networks. In the histogram below, we can observe that most nodes have a harmonic centrality between 0.6 and 2 (although there is also a significant portion of nodes concentrated in values ​​close to 0, i.e., nodes not in the major component), while only 3 nodes exceed a value of 2.25. In other words, only a few genes occupy a very central position (i.e., are close to the rest) in the negative coexpression network.
 
 ```{r}
 #| echo: true
@@ -542,7 +542,7 @@ network_hist(harmonic_centrality_neg, xlab = "Harmonic centrality")
 
 Eigenvector centrality measures how important a node is in a network by considering not only how many connections it has, but also how important its neighbors are. A node gets a high score if it is connected to other nodes that are themselves well connected. This reflects a recursive idea: being connected to important nodes makes a node more important in return. As a result, nodes with high eigenvector centrality tend to belong to dense groups or cliques, where many nodes are interconnected. From a mathematical perspective, these scores come from the main eigenvector of the network's adjacency matrix, which captures the strongest overall pattern of connections in the network.
 
-In the lower histogram, we observe that almost 90% of the nodes have a low eigenvector centrality, while only three genes exceed a value of 0.9.
+In the lower histogram, we observe that 90% of the nodes have a low eigenvector centrality, while only 3 nodes exceed a value of 0.9.
 
 ```{r}
 #| echo: true
@@ -595,13 +595,13 @@ Edge betweenness centrality measures how often an edge lies on the shortest path
 
 The table below shows the edge betweenness values ​​for each pair of genes that exhibit negative coexpression. The highest values within each of the six gene-pair categories are obtained for the following combinations:
 
--   **Chromosome–chromosome**: de novo transcript (GBJ002-DNT_019) gene with ketol-acid reductoisomerase (GBJ002_04146) gene.
+-   **Chromosome–chromosome**: GBJ002-DNT_020 with ketol-acid reductoisomerase (GBJ002_04146) gene.
 
--   **Chromosome–pBtic235**: FeS cluster biogenesis domain-containing protein (GBJ002_01978) gene with hypothetical protein (GBJ002_05234) gene.
+-   **Chromosome–pBtic235**: prolipoprotein diacylglyceryl transferase (GBJ002_02359) gene with hypothetical protein (GBJ002_05287) gene.
 
 -   **Chromosome-GIL16**: N-acetyltransferase domain-containing protein (GBJ002_00265) gene with integration and excision (GIL16_34) gene.
 
--   **pBtic235–pBtic235**: sigma-70 family RNA polymerase sigma factor (GBJ002_05270) gene with SMI1/KNR4 family protein (GBJ002_05285) gene.
+-   **pBtic235–pBtic235**: DUF2584 domain-containing protein (GBJ002_05014) gene with subtilisin Carlsberg (GBJ002_05269) gene.
 
 No negative coexpressions were found between pBtic235-GIL16 and GIL16-GIL16 gene-pair categories.
 

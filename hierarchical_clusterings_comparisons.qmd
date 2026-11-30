@@ -162,7 +162,7 @@ Although the proportions of shared genes between strains are more easily seen in
 clusters_design <- read.csv("clusters_design.tsv", header = TRUE, sep = "\t")
 clusters_legend <- read.csv("clusters_legend.tsv", header = TRUE, sep = "\t")
 
-genes_clusters <- cluster_gene_table[, c(1, 13:15)]
+genes_clusters <- cluster_gene_table[, c(1, 14:16)]
 
 genes_clusters <- genes_clusters |>
   dplyr::mutate(

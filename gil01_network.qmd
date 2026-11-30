@@ -45,7 +45,7 @@ For the GIL01 networks, the selected threshold was 0.81, i.e., all coexpressions
 
 pseudocount <- min(counts[counts > 0])/10
 counts <- counts + pseudocount
-counts <- counts[1:4967, 13:24]
+counts <- counts[1:4984, 13:24]
 all_genes <- rownames(counts)
 
 rhos <- propr(t(counts), metric = "rho")
@@ -220,7 +220,7 @@ network_hist(coreness_pos, xlab = "Coreness")
 
 #### Clustering coefficient (C)
 
-The clustering coefficient (C) is a local metric that measures the level of clustering of the nodes. In this case, the distribution approximates a normal distribution, although with longer tails. In any case, it is observed that there are few genes with a C \> 0.9. However, a high value does not necessarily reflect that a node is important, since it may be isolated nodes that, conceptually, form a perfect cluster, since they are grouped with each other. Therefore, these results should be interpreted with caution.
+The clustering coefficient (C) is a local metric that measures the level of clustering of the nodes. In this case, the distribution approximates a normal distribution, although with longer tails. In any case, it is observed that there are few genes with a C > 0.9. However, a high value does not necessarily reflect that a node is important, since it may be isolated nodes that, conceptually, form a perfect cluster, since they are grouped with each other. Therefore, these results should be interpreted with caution.
 
 ```{r}
 #| echo: true
@@ -267,7 +267,7 @@ network_hist(harmonic_centrality_pos, xlab = "Harmonic centrality")
 
 Eigenvector centrality measures how important a node is in a network by considering not only how many connections it has, but also how important its neighbors are. A node gets a high score if it is connected to other nodes that are themselves well connected. This reflects a recursive idea: being connected to important nodes makes a node more important in return. As a result, nodes with high eigenvector centrality tend to belong to dense groups or cliques, where many nodes are interconnected. From a mathematical perspective, these scores come from the main eigenvector of the network's adjacency matrix, which captures the strongest overall pattern of connections in the network.
 
-In the lower histogram, we observe that more than 90% of the nodes have a low eigenvector centrality, while only 1.05% exceed a value of 0.8.
+In the lower histogram, we observe that more than 90% of the nodes have a low eigenvector centrality, while only 53 exceed a value of 0.8.
 
 ```{r}
 #| echo: true
@@ -330,7 +330,7 @@ The table below shows the edge betweenness values ​​for each pair of genes t
 
 -   **pBtic235-GIL01**: hypothetical protein (GBJ002_05231) gene with head and packaging (GIL01_34) gene.
 
--   **GIL01-GIL01**: SSB (GIL01_02) gene with DNA polymerase (GIL01_05) gene.
+-   **GIL01-GIL01**: Single strand DNA binding protein (GIL01_02) gene with DNA polymerase (GIL01_05) gene.
 
 ```{r}
 #| echo: true
@@ -542,7 +542,7 @@ network_hist(harmonic_centrality_neg, xlab = "Harmonic centrality")
 
 Eigenvector centrality measures how important a node is in a network by considering not only how many connections it has, but also how important its neighbors are. A node gets a high score if it is connected to other nodes that are themselves well connected. This reflects a recursive idea: being connected to important nodes makes a node more important in return. As a result, nodes with high eigenvector centrality tend to belong to dense groups or cliques, where many nodes are interconnected. From a mathematical perspective, these scores come from the main eigenvector of the network's adjacency matrix, which captures the strongest overall pattern of connections in the network.
 
-In the lower histogram, we observe that almost 82% of the nodes have a low eigenvector centrality, while nine genes exceed a value of 0.9.
+In the lower histogram, we observe that 83% of the nodes have a low eigenvector centrality, while nine genes exceed a value of 0.9.
 
 ```{r}
 #| echo: true
@@ -595,13 +595,13 @@ Edge betweenness centrality measures how often an edge lies on the shortest path
 
 The table below shows the edge betweenness values ​​for each pair of genes that exhibit negative coexpression. The highest values within each of the six gene-pair categories are obtained for the following combinations:
 
--   **Chromosome–chromosome**: formate–tetrahydrofolate ligase (GBJ002_04823) gene with peptidoglycan glycosyltransferase (GBJ002_05001) gene.
+-   **Chromosome–chromosome**: DUF5986 domain-containing protein (GBJ002_03030) gene with CobW C-terminal domain-containing protein (GBJ002_04721) gene.
 
--   **Chromosome–pBtic235**: tetraprenyl‑beta‑curcumene synthase (GBJ002_01963) gene with phosphoesterase (GBJ002_05265) gene.
+-   **Chromosome–pBtic235**: Knr4/Smi1-like domain-containing protein (GBJ002_00440) gene with GIY-YIG endonuclease (GBJ002_05138) gene.
 
--   **Chromosome-GIL01**: T-box leader (BHPEJKKPJL_173) region with DNA, RNA and nucleotide metabolism (GIL01_08) gene.
+-   **Chromosome-GIL01**: T-box leader (BHPEJKKPJL_173) region with single strand DNA binding protein (GIL01_02) gene.
 
--   **pBtic235–pBtic235**: Phr family secreted Rap phosphatase inhibitor (GBJ002_05148) gene with tRNA‑Leu(tag) (GBJ002_05161) gene.
+-   **pBtic235–pBtic235**: Phage major tail protein, phi13 family (GBJ002_05051) gene with GBJ002-DNT_275.
 
 No negative coexpressions were found between pBtic235-GIL01 and GIL01-GIL01 gene-pair categories.
 
