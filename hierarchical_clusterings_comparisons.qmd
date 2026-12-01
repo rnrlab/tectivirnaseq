@@ -43,9 +43,9 @@ gbj002_clusters <- readRDS(file = "gbj002_clusters.rds")
 gil01_clusters <- readRDS(file = "gil01_clusters.rds")
 gil16_clusters <- readRDS(file = "gil16_clusters.rds")
 
-gbj002_clusters_stability <- readRDS(file = "gbj002_clusters_stability.rds")
-gil01_clusters_stability <- readRDS(file = "gil01_clusters_stability.rds")
-gil16_clusters_stability <- readRDS(file = "gil16_clusters_stability.rds")
+gbj002_clusters_stability <- readRDS("clusters_stability_GBJ002_B10000_ncores32.rds")
+gil01_clusters_stability <- readRDS("clusters_stability_GIL01_B10000_ncores32.rds")
+gil16_clusters_stability <- readRDS("clusters_stability_GIL16_B10000_ncores32.rds")
 ```
 
 # Clusters composition
@@ -89,9 +89,9 @@ datatable(cluster_gene_table, rownames = FALSE,
 
 # Clusters stability
 
-To evaluate whether differences in cluster stability existed across strains, we compared the distribution of stability values obtained for each set of clusters. Under a subsampling scheme retaining 80% of genes, based on 1000 random permutations of gene subsets, a Kruskal–Wallis test revealed highly significant differences between strains (p = 4.98 × 10^-8^). Pairwise comparisons using Wilcoxon rank-sum tests showed that GBJ002 differed significantly from both GIL01 and GIL16, whereas no significant differences were observed between GIL01 and GIL16 strains. Consistently, pairwise Kolmogorov–Smirnov tests confirmed significant differences in the full distributions of stability values for comparisons involving GBJ002, with no differences detected between GIL01 and GIL16.
+To evaluate whether differences in cluster stability existed across strains, we compared the distribution of stability values obtained for clusters containing at least four genes. Under a subsampling scheme retaining 80% of genes, based on 10000 random subsampling iterations, a Kruskal–Wallis test detected a significant overall difference in stability among strains (p = 0.017). Pairwise Wilcoxon rank-sum tests with Benjamini–Hochberg correction indicated a significant difference only between GBJ002 and GIL16 (adjusted p = 0.0149), whereas GBJ002–GIL01 (adjusted p = 0.195) and GIL01–GIL16 (adjusted p = 0.158) were not significant. Pairwise Kolmogorov–Smirnov tests did not detect significant differences in the overall distributions for any strain comparison after multiple-testing correction (adjusted p = 0.112–0.209).
 
-Effect size estimates indicated that these differences were small in magnitude (r ≈ 0.10–0.12 for comparisons involving GBJ002), while the comparison between GIL01 and GIL16 showed a negligible effect size (r ≈ 0.02), consistent with their similar stability profiles. Together, these results indicate that the observed differences are driven by subtle but consistent shifts affecting a large number of clusters, rather than large changes in individual modules. Overall, these findings suggest that GIL01 and GIL16 exhibit a more stable and structured coexpression organization than GBJ002, reflecting a global but modest increase in transcriptomic modularity.
+Effect size estimates were small for all pairwise comparisons (r = 0.055 for GBJ002–GIL01, r = 0.118 for GBJ002–GIL16, and r = 0.066 for GIL01–GIL16). Thus, although the global test indicates modest heterogeneity in cluster stability among strains, the pairwise results provide evidence only for a small difference between GBJ002 and GIL16. Overall, these results suggest that cluster stability is broadly comparable across the three strains, with only subtle strain-dependent differences rather than pronounced shifts in coexpression stability.
 
 ```{r}
 #| echo: true
@@ -105,7 +105,7 @@ gbj002_clusters_stability$Strain <- "GBJ002"
 gil01_clusters_stability$Strain  <- "GIL01"
 gil16_clusters_stability$Strain  <- "GIL16"
 
-stability_df <- rbind(gbj002_clusters_stability, gil01_clusters_stability, gil16_clusters_stability)
+stability_df <- rbind(gbj002_clusters_stability, gil01_clusters_stability, gil16_clusters_stability) %>% filter(Size >= 4)
 
 kruskal.test(Stability ~ Strain, data = stability_df)
 
@@ -114,9 +114,12 @@ wilcox_mat <- pairwise.wilcox.test(stability_df$Stability, stability_df$Strain, 
 wilcox_padj <- c(wilcox_mat["GIL01", "GBJ002"], wilcox_mat["GIL16", "GBJ002"], wilcox_mat["GIL16", "GIL01"])
 
 ks <- c(
-  ks.test(gil01_clusters_stability$Stability, gbj002_clusters_stability$Stability)$p.value,  
-  ks.test(gil16_clusters_stability$Stability, gbj002_clusters_stability$Stability)$p.value,
-  ks.test(gil16_clusters_stability$Stability, gil01_clusters_stability$Stability)$p.value
+  ks.test(stability_df$Stability[stability_df$Strain == "GIL01"],
+          stability_df$Stability[stability_df$Strain == "GBJ002"])$p.value,
+  ks.test(stability_df$Stability[stability_df$Strain == "GIL16"],
+          stability_df$Stability[stability_df$Strain == "GBJ002"])$p.value,
+  ks.test(stability_df$Stability[stability_df$Strain == "GIL16"],
+          stability_df$Stability[stability_df$Strain == "GIL01"])$p.value
 )
 
 ks_padj <- p.adjust(ks, method = "BH")
@@ -145,9 +148,9 @@ datatable(effsize_df, rownames = FALSE,
 
 # Alluvial plot
 
-An alluvial plot is a type of flow diagram used to visualize how elements move or change group membership across different conditions, classifications or time points. In this case, the plot represents how gene clusters correspond across the three hierarchical clusterings. In the plot, only genes belonging to big (with 20 or more genes) and stable (stability ≥ 80%) clusters in at least one of the three hierarchical clusterings are shown. The strain clusters are ordered according to their distance (1 – ρ). Clusters from GBJ002 are represented twice to visualize their relationships relative to both GIL01 and GIL16. Cluster colors were assigned manually, prioritizing functional annotations in the order COG > KEGG > GO > EC. The fill colors of each cluster indicate their main functional enrichment (see the legend for reference) and diagonal stripes indicate additional functional enrichments. Names in bold highlight clusters composed predominantly of genes from prophage region B, pBtic235, GIL01 and/or GIL16.
+An alluvial plot is a type of flow diagram used to visualize how elements move or change group membership across different conditions, classifications or time points. In this case, the plot represents how gene clusters correspond across the three hierarchical clusterings. In the plot, only genes belonging to big (with 20 or more genes) and stable clusters (selected using an adaptive, cluster-size-dependent threshold) in at least one of the three hierarchical clusterings are shown. The strain clusters are ordered according to their distance (1 – ρ). Clusters from GBJ002 are represented twice to visualize their relationships relative to both GIL01 and GIL16. Cluster colors were assigned manually, prioritizing functional annotations in the order COG > KEGG > GO > EC. The fill colors of each cluster indicate their main functional enrichment (see the legend for reference) and diagonal stripes indicate additional functional enrichments. Names in bold highlight clusters composed predominantly of genes from prophage region B, pBtic235, GIL01 and/or GIL16, while stable clusters are indicated in italics.
 
-Although the proportions of shared genes between strains are more easily seen in the lower heatmaps, the alluvial plot reveals several interesting flow patterns. For instance, GBJ002_C235 flows almost entirely into GIL01_C290, which itself flows into GIL16_C289. These transitions are driven by the presence of a large set of pBtic235 genes shared across these clusters. Moreover, the Energy production and conversion enrichment seen in GBJ002_C384 is maintained in GIL01_C092 within GIL01, and in GIL16_C100, GIL16_C025a and GIL16_C023c within GIL16. Overall, the plot highlights strong differences in hierarchical clustering patterns among the three strains, indicating substantial transcriptional reorganization across most genes.
+Although the proportions of shared genes between strains are more easily seen in the lower heatmaps, the alluvial plot reveals several interesting flow patterns. For instance, GBJ002_C102 and GBJ002_C158 flow predominantly into GIL01_C294 and GIL16_C247. These transitions are driven by the presence of a large set of pBtic235 genes shared across these clusters. Moreover, the Energy production, conversion and metabolism enrichment seen in GBJ002_C346 is maintained in GIL01_C096, GIL01_C040 and GIL01_C037a within GIL01, and in GIL16_C081 within GIL16. Overall, the plot highlights strong differences in hierarchical clustering patterns among the three strains, indicating substantial transcriptional reorganization across most genes.
 
 ```{r}
 #| echo: true
@@ -156,7 +159,7 @@ Although the proportions of shared genes between strains are more easily seen in
 #| label: alluvial_plot
 #| warning: false
 #| code-fold: true
-#| fig-width: 15
+#| fig-width: 18
 #| fig-height: 12
 
 clusters_design <- read.csv("clusters_design.tsv", header = TRUE, sep = "\t")

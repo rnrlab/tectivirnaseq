@@ -61,7 +61,7 @@ datatable(t(rbind(df_pos_gbj002, df_pos_gil01, df_pos_gil16)), rownames = c(
 
 ## Negative networks
 
-The most drastic changes are observed in the negative networks. For example, the size decreases by 80% and 91% in the GIL01 and GIL16 networks, respectively. A similar trend can be seen in the mean degree, density and overall efficiency. In this case, assortativity decreases a 40% in the GIL01 network compared to GBJ002, but becomes negative (disassortative) with GIL16. Negative assortativity in a network means that nodes with low degrees tend to connect to nodes with high degrees, and vice versa, often resulting in a star-like or hub-and-spoke structure. This is especially important for finding gene expression regulators.
+The most drastic changes are observed in the negative networks. For example, the size decreases by 80% and 91% in the GIL01 and GIL16 networks, respectively. A similar trend can be seen in the mean degree, density and overall efficiency. In this case, assortativity decreases a 39% in the GIL01 network compared to GBJ002, but becomes negative (disassortative) with GIL16. Negative assortativity in a network means that nodes with low degrees tend to connect to nodes with high degrees, and vice versa, often resulting in a star-like or hub-and-spoke structure. This is especially important for finding gene expression regulators.
 
 ```{r}
 #| echo: true
@@ -294,15 +294,15 @@ In the interactive table below, different sums are shown to reflect how the attr
 
 Taking the above into account, the most variable genes regarding GBJ002 are:
 
--   The first three whose sums are **highest** are de novo transcript 59 (GBJ002-DNT_059), NADH-quinone oxidoreductase subunit M (GBJ002_02486) and hypothetical protein (GBJ002_05065).
+-   The first three whose sums are **highest** are de novo transcript 66 (GBJ002-DNT_066), NADH-quinone oxidoreductase subunit M (GBJ002_02486) and de novo transcript 73 (GBJ002-DNT_073).
 
--   The first three whose sums are **lowest** are glycosyltransferase 2-like domain-containing protein (GBJ002_02433), flagellar motor switch protein FliN-like C-terminal domain-containing protein (GBJ002_04432) and RND efflux pump membrane fusion protein barrel-sandwich domain-containing protein (GBJ002_01782).
+-   The first three whose sums are **lowest** are glycosyltransferase 2-like domain-containing protein (GBJ002_02433), flagellar motor switch protein FliN-like C-terminal domain-containing protein (GBJ002_04432) and transcription regulator TrmB N-terminal domain-containing protein (GBJ002_02239).
 
 If we focus on the differences between GIL01 and GIL16 networks, the most variable genes are:
 
--   The first three whose sums are **highest** are UPF0145 protein BCE_5284 (GBJ002_02376), proton/sodium-glutamate symport protein (GBJ002_02412) and major facilitator superfamily profile domain-containing protein (GBJ002_02656).
+-   The first three whose sums are **highest** are UPF0145 protein BCE_5284 (GBJ002_02376), proton/sodium-glutamate symport protein (GBJ002_02412) and de novo transcript 113 (GBJ002-DNT_113).
 
--   The first three whose sums are **lowest** are winged helix DNA-binding domain protein (GBJ002_00399), alkyl hydroperoxide reductase subunit F (GBJ002_03138) and replicative DNA helicase (GBJ002_02711).
+-   The first three whose sums are **lowest** are winged helix DNA-binding domain protein (GBJ002_00399), alkyl hydroperoxide reductase subunit F (GBJ002_03138) and tyrosine-protein kinase cpsD (GBJ002_04353).
 
 ```{r}
 #| echo: true
@@ -448,7 +448,7 @@ In the interactive table below, different sums are shown to reflect how the attr
 
 Taking the above into account, the most variable genes regarding GBJ002 are:
 
--   The first three whose sums are **highest** are thioredoxin (GBJ002_02552), DUF445 domain-containing protein (GBJ002_04503) and ATP-dependent RNA helicase DbpA (GBJ002_02667).
+-   The first three whose sums are **highest** are thioredoxin (GBJ002_02552), DUF445 domain-containing protein (GBJ002_04503) and disulfide bond formation protein B (GBJ002_02551).
 
 -   The first three whose sums are **lowest** are BaiN-like insert domain-containing protein (GBJ002_01919), class II fumarate hydratase (GBJ002_04486) and phosphate butyryltransferase (GBJ002_01384).
 
@@ -456,7 +456,7 @@ If we focus on the differences between GIL01 and GIL16 networks, the most variab
 
 -   The first three whose sums are **highest** are N-acetyltransferase domain-containing protein (GBJ002_00265), phosphoglycolate phosphatase (GBJ002_00174) and resolvase domain protein (GBJ002_02684).
 
--   The first three whose sums are **lowest** are CobW C-terminal domain-containing protein (GBJ002_04721), GNAT family N-acetyltransferase (GBJ002_04783) and HTH merR-type domain-containing protein (GBJ002_04383).
+-   The first three whose sums are **lowest** are CobW C-terminal domain-containing protein (GBJ002_04721), DUF2199 domain-containing protein (GBJ002_02037) and HTH merR-type domain-containing protein (GBJ002_04383).
 
 ```{r}
 #| echo: true

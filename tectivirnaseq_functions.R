@@ -540,7 +540,7 @@ cog_enrichment_by_cluster <- function(cluster_gene_table, all_genes) {
     results_list[[cl]] <- cog_enrichment_df
   }
   
-  final_results <- bind_rows(results_list) %>% filter(padj < 0.05)
+  final_results <- bind_rows(results_list)
   
   return(final_results)
 }

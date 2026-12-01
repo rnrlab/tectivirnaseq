@@ -164,9 +164,9 @@ size_null <- readRDS("cluster_size_null_GBJ002_K10000_h025_ncores32.rds")
 
 ## Cluster stability estimation
 
-Cluster stability was assessed by repeatedly perturbing the gene set and reconstructing the complete coexpression clustering. For each strain, 10,000 subsampling iterations were performed, randomly retaining 80% of the genes in each iteration. Proportionality (ρ) was recalculated for every subsampled dataset, followed by average-linkage hierarchical clustering and dendrogram cutting at *h* = 0.25, using the same procedure applied to the original data.
+Cluster stability was assessed by repeatedly perturbing the gene set and reconstructing the complete coexpression clustering. For each strain, 10,000 subsampling iterations were performed, randomly retaining 80% of the genes in each iteration. Proportionality (ρ) was recalculated for every subsampled dataset, followed by average-linkage hierarchical clustering and dendrogram cutting at h = 0.25, using the same procedure applied to the original data.
 
-For each original cluster, the genes retained in a given iteration were compared with the corresponding cluster recovered after reclustering and their overlap was quantified using the Jaccard index. Cluster stability was defined as the mean Jaccard index across valid iterations, with higher values indicating greater robustness to gene subsampling. The standard deviation (SD), standard error (SE), number of valid iterations (*N* valid) and percentage of valid iterations were additionally retained to characterize the precision and reliability of each stability estimate.
+For each original cluster, the genes retained in a given iteration were compared with the corresponding cluster recovered after reclustering and their overlap was quantified using the Jaccard index. Cluster stability was defined as the mean Jaccard index across valid iterations, with higher values indicating greater robustness to gene subsampling. The standard deviation (SD), standard error (SE), number of valid iterations (N valid) and percentage of valid iterations were additionally retained to characterize the precision and reliability of each stability estimate.
 
 ```{r}
 #| echo: true
@@ -247,20 +247,57 @@ ggplot(diagnostic_by_size, aes(x = Size, y = percent_valid)) +
   labs(x = "Cluster size", y = "Valid iterations") +
   theme_classic()
 
+fit_mean <- loess(retained_mean ~ Size, data = diagnostic_by_size)
+fit_q05 <- loess(retained_Q05 ~ Size, data = diagnostic_by_size)
+
+smooth_mean <- data.frame(Size = seq(3, max(diagnostic_by_size$Size), length.out = 300))
+smooth_mean$retained_mean <- predict(fit_mean, newdata = smooth_mean)
+smooth_mean <- rbind(
+  data.frame(Size = 1,
+             retained_mean = diagnostic_by_size$retained_mean[diagnostic_by_size$Size == 1]),
+  smooth_mean
+)
+
+smooth_q05 <- data.frame(Size = seq(3, max(diagnostic_by_size$Size), length.out = 300))
+smooth_q05$retained_Q05 <- predict(fit_q05, newdata = smooth_q05)
+smooth_q05 <- rbind(
+  data.frame(Size = 1,
+             retained_Q05 = diagnostic_by_size$retained_Q05[diagnostic_by_size$Size == 1]),
+  smooth_q05
+)
+
 ggplot(diagnostic_by_size, aes(x = Size)) +
-  geom_line(aes(y = retained_mean, colour = "Mean")) +
   geom_point(aes(y = retained_mean, colour = "Mean")) +
-  geom_line(aes(y = retained_Q05, colour = "5th percentile")) +
+  geom_line(data = smooth_mean,
+            aes(y = retained_mean, colour = "Mean"),
+            linewidth = 0.8, linetype = "dashed") +
   geom_point(aes(y = retained_Q05, colour = "5th percentile")) +
+  geom_line(data = smooth_q05,
+            aes(y = retained_Q05, colour = "5th percentile"),
+            linewidth = 0.8, linetype = "dashed") +
   geom_hline(yintercept = 0.80, linetype = "dashed") +
   scale_y_continuous(labels = scales::percent_format()) +
   scale_colour_manual(values = c("Mean" = "black", "5th percentile" = "red")) +
   labs(x = "Cluster size", y = "Retained genes", colour = NULL) +
   theme_classic()
 
+fit <- loess(retained_below_50 ~ Size, data = diagnostic_by_size)
+
+smooth <- data.frame(Size = seq(3, max(diagnostic_by_size$Size), length.out = 300))
+smooth$retained_below_50 <- predict(fit, newdata = smooth)
+
+smooth <- rbind(
+  data.frame(
+    Size = 1,
+    retained_below_50 = diagnostic_by_size$retained_below_50[diagnostic_by_size$Size == 1]
+  ),
+  smooth
+)
+
 ggplot(diagnostic_by_size, aes(x = Size, y = retained_below_50)) +
   geom_point() +
-  geom_line() +
+  geom_line(data = smooth, colour = "#3366FF", linewidth = 0.8,
+            linetype = "dashed") +
   scale_y_continuous(labels = scales::percent_format()) +
   labs(x = "Cluster size", y = "Iterations with < 50% of genes retained") +
   theme_classic()
@@ -274,7 +311,7 @@ Although cluster stability quantifies the reproducibility of an observed cluster
 
 For each strain, a parametric null model was generated from the original count data using DESeq2. Gene counts were modelled using a negative binomial distribution with a design including both replicate and time-point effects (`~ Replicate + Time_point`). This approach preserved differences in sequencing depth among samples, gene-specific mean expression and dispersion, temporal responses and replicate-associated effects, while removing residual gene-to-gene dependence by simulating each gene independently.
 
-A total of 100 independent null datasets were generated for each strain. Each simulated dataset was subjected to the same coexpression workflow as the observed data: proportionality (ρ) was recalculated, average-linkage hierarchical clustering was performed and the dendrogram was cut at *h* = 0.25. The stability of every resulting null cluster containing at least four genes was then estimated using 1000 gene-subsampling iterations with an 80% retention fraction. Across the three strains, this procedure generated 95278 null clusters, providing an empirical reference distribution of cluster stability over a broad range of cluster sizes.
+A total of 100 independent null datasets were generated for each strain. Each simulated dataset was subjected to the same coexpression workflow as the observed data: proportionality (ρ) was recalculated, average-linkage hierarchical clustering was performed and the dendrogram was cut at h = 0.25. The stability of every resulting null cluster containing at least four genes was then estimated using 1000 gene-subsampling iterations with an 80% retention fraction. Across the three strains, this procedure generated 95278 null clusters, providing an empirical reference distribution of cluster stability over a broad range of cluster sizes.
 
 ```{r}
 #| echo: true
@@ -513,7 +550,7 @@ table(large_evaluation$Robustness)
 
 The occurrence of large clusters was additionally evaluated independently of their stability. Because a lack of size-matched null clusters does not necessarily imply that an observed cluster size is itself exceptional, a second parametric null analysis was performed specifically to characterize the distribution of cluster sizes produced by the clustering procedure.
 
-For each strain, 10000 independent null count matrices were generated using the same negative binomial model described above and subjected to the same proportionality calculation, average-linkage hierarchical clustering and dendrogram cutting at *h* = 0.25. No internal stability subsampling was performed in this analysis. Instead, the size of every null cluster and the maximum cluster size generated in each independent null dataset were recorded.
+For each strain, 10000 independent null count matrices were generated using the same negative binomial model described above and subjected to the same proportionality calculation, average-linkage hierarchical clustering and dendrogram cutting at h = 0.25. No internal stability subsampling was performed in this analysis. Instead, the size of every null cluster and the maximum cluster size generated in each independent null dataset were recorded.
 
 For each observed cluster containing at least 20 genes, size rarity was quantified as the proportion of independent null datasets that generated at least one cluster of equal or greater size. An empirical size probability was calculated using a +1 correction. Clusters with empirical probabilities ≤ 0.05 were considered rare in size, whereas those with probabilities ≤ 0.01 were considered extreme in size. This analysis was interpreted independently of the stability-based robustness classification.
 
@@ -1056,5 +1093,4 @@ datatable(summary_df, rownames = FALSE,
 gbj002_clusters <- split(cluster_gene_table$Gene, cluster_gene_table$Cluster)
 
 saveRDS(gbj002_clusters, file = "gbj002_clusters.rds")
-saveRDS(clusters_stability, file = "gbj002_clusters_stability.rds")
 ```
