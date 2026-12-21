@@ -52,7 +52,7 @@ counts <- read.csv("lytic_cycle_induction_counts.tsv", sep = "\t", header = TRUE
 metadata <- read.csv("lytic_cycle_induction_metadata.tsv", sep = "\t", header = TRUE)
 metadata[] <- lapply(metadata, function(x) if (is.character(x)) gsub("-", "_", x) else x)
 metadata$Strain <- as.factor(metadata$Strain)
-metadata$Time <- as.factor(metadata$Time)
+metadata$Time_point <- as.factor(metadata$Time_point)
 metadata$MMC <- as.factor(metadata$MMC)
 metadata$Replicate <- as.factor(metadata$Replicate)
 
@@ -77,7 +77,7 @@ counts <- counts[!(rownames(counts) %in% rrna_genes), ]
 
 # Delete low expression genes
 
-Another source of noise are low-expression genes. Although DESeq2 has an internal filter, we decided to use a conservative criterion beforehand: deleting genes that didn't have at least 10 counts in any of the strain-time combinations. As we can see, low expression genes represent less than 0.01% of the counts.
+Another source of noise are low-expression genes. Although DESeq2 has an internal filter, we decided to use a conservative criterion beforehand: deleting genes that didn't have at least 10 counts in any of the strain- point combinations. As we can see, low expression genes represent less than 0.01% of the counts.
 
 ```{r}
 #| echo: true
@@ -90,13 +90,7 @@ Another source of noise are low-expression genes. Although DESeq2 has an interna
 
 metadata_2 <- metadata
 metadata_2$Group <- sub("_[^_]+$", "", metadata_2$Sample)
-
-metadata_2 <- metadata_2[, c(
-  "Sample",
-  "Group",
-  setdiff(names(metadata_2), c("Sample", "Group"))
-)]
-
+metadata_2 <- metadata_2[, c("Sample", "Group", setdiff(names(metadata_2), c("Sample", "Group")))]
 metadata_2$Group <- factor(metadata_2$Group)
 
 group_means_coexpression <- sapply(levels(metadata_2$Group)[!grepl("mock", levels(metadata_2$Group))], function(g) {rowMeans(counts[, metadata_2$Group == g, drop = FALSE])})
@@ -140,7 +134,7 @@ dds <- dds[!grepl("^GIL", rownames(dds)), ]
 
 DESeq2 uses Variance Stabilizing Transformation (VST) to transform RNAseq counts so that the variance is approximately constant across different expression levels. This facilitates analyses like clustering or dimensionality reduction techniques, such as PCA and MDS.
 
-The results obtained, although sometimes difficult to visualize clearly, are reasonably consistent, as the first two dimensions capture more than 45% of the variability or separation between samples. In general, samples tend to group according to condition and time. However, in most cases, at least one replicate deviates from the other two. Given the absence of phage genes, it would be advisable to repeat this analysis separately for each condition in order to better assess the presence of potential batch effects.
+The results obtained, although sometimes difficult to visualize clearly, are reasonably consistent, as the first two dimensions capture more than 45% of the variability or separation between samples. In general, samples tend to group according to condition and time point. However, in most cases, at least one replicate deviates from the other two. Given the absence of phage genes, it would be advisable to repeat this analysis separately for each condition in order to better assess the presence of potential batch effects.
 
 ```{r}
 #| echo: true
@@ -230,7 +224,7 @@ labels_PC2 <- mark_pBtic235_genes(rownames(top_genes_PC2), annotation)
 
 ## PC1
 
-In the case of PC1, we can see two main branches: the left branch, with all samples induced at 60 minutes, and the right branch, with the rest. In the right branch, the separation of samples according to the strain or the time intervals is not as clear. Regarding the genes, we see two clearly defined regions. In the upper region are 9 genes from the prophage region, which are repressed in most samples, but their expression increases 60 minutes after induction with MMC. In the lower region, we find 11 genes belonging to pBtic235. In this case, expression appears weaker in some samples from minute 0 or without induction (60-mock) and increases at 60 minutes.
+In the case of PC1, we can see two main branches: the left branch, with all samples induced at 60 minutes, and the right branch, with the rest. In the right branch, the separation of samples according to the strain or the time point intervals is not as clear. Regarding the genes, we see two clearly defined regions. In the upper region are 9 genes from the prophage region, which are repressed in most samples, but their expression increases 60 minutes after induction with MMC. In the lower region, we find 11 genes belonging to pBtic235. In this case, expression appears weaker in some samples from minute 0 or without induction (60-mock) and increases at 60 minutes.
 
 ```{r}
 #| echo: true
@@ -276,7 +270,7 @@ pheatmap(vs_mat[rownames(top_genes_PC2), ], labels_row = labels_PC2, legend = FA
 
 # Heatmap
 
-The heatmap uses information from all genes in the model built using VST transformation to see how the samples cluster. From left to right, or top to bottom, the samples can be seen grouped by low induction times, non-induced samples, and samples induced at 30 and 60 minutes. However, sometimes some replicates group with other strains and/or times, suggesting the presence of a batch effect, as seen in the PCA plot.
+The heatmap uses information from all genes in the model built using VST transformation to see how the samples cluster. From left to right, or top to bottom, the samples can be seen grouped by low induction time points, non-induced samples, and samples induced at 30 and 60 minutes. However, sometimes some replicates group with other strains and/or time points, suggesting the presence of a batch effect, as seen in the PCA plot.
 
 ```{r}
 #| echo: true
@@ -346,15 +340,9 @@ plotDispEsts(dds)
 
 In this section, we evaluated the presence and magnitude of a potential batch effect associated with experimental replication, as samples were processed on different days.
 
-```{r}
-#| include: false
-
-set.seed(0)
-```
-
 ## Explained variance per gene and factor
 
-First, we compared the proportion of gene expression variance explained by the experimental design (i.e., biological factors corresponding to Strain, Time and MMC) and by Replicate as a proxy for batch effects. To ensure comparability across all lytic cycle inducted samples, this analysis was restricted to the gene set shared across conditions, corresponding to genes from GBJ002 (including both chromosomal genes and those located on pBtic235).
+First, we compared the proportion of gene expression variance explained by the experimental design (i.e., biological factors corresponding to Strain, Time point and MMC) and by Replicate as a proxy for batch effects. To ensure comparability across all lytic cycle inducted samples, this analysis was restricted to the gene set shared across conditions, corresponding to genes from GBJ002 (including both chromosomal genes and those located on pBtic235).
 
 At the gene level, biological factors accounted for a substantially larger fraction of expression variability than Replicate. Specifically, the median proportion of variance explained by biological factors was 71.02%, whereas Replicate accounted for a median of 2.07% across genes.
 
@@ -372,7 +360,7 @@ These results indicate that, although a batch effect associated with Replicate i
 dds <- DESeqDataSetFromMatrix(
   countData = counts,
   colData   = metadata,
-  design    = ~ Replicate + Strain * Time + Strain * MMC
+  design    = ~ Replicate + Strain * Time_point + Strain * MMC
 )
 
 dds <- DESeq(dds)
@@ -380,30 +368,27 @@ dds <- dds[!grepl("^GIL", rownames(dds)), ]
 
 expr_mat <- assay(vst(dds, blind = FALSE))
 
+set.seed(0)
+
 var_explained <- apply(expr_mat, 1, function(gene_expr) {
-  
+
   model <- aov(
-    gene_expr ~ Strain * Time + Strain * MMC + Replicate,
+    gene_expr ~ Replicate + Strain * Time_point + Strain * MMC,
     data = metadata
   )
-  
+
   tab <- summary(model)[[1]]
-  
+
   ss <- tab[, "Sum Sq"]
   names(ss) <- trimws(rownames(tab))
-  
-  total <- sum(ss, na.rm = TRUE)
-  
+
+  total <- sum(ss)
+
   c(
-    Strain_Time_MMC = unname(
-      sum(
-        ss[c("Strain", "Time", "MMC", "Strain:Time", "Strain:MMC")],
-        na.rm = TRUE
-      ) / total
+    Strain_Timepoint_MMC = unname(
+      sum(ss[c("Strain", "Time_point", "MMC", "Strain:Time_point", "Strain:MMC")]) / total
     ),
-    Replicate = unname(
-      ss["Replicate"] / total
-    )
+    Replicate = unname(ss["Replicate"] / total)
   )
 })
 
@@ -412,7 +397,7 @@ var_explained <- t(var_explained) %>% as.data.frame()
 var_long <- var_explained %>%
   mutate(Gene = rownames(var_explained)) %>%
   pivot_longer(
-    cols = c("Strain_Time_MMC", "Replicate"),
+    cols = c("Strain_Timepoint_MMC", "Replicate"),
     names_to = "Factor",
     values_to = "VarianceExplained"
   ) %>%
@@ -427,7 +412,7 @@ var_long <- var_explained %>%
   mutate(
     Factor = recode(
       Factor,
-      Strain_Time_MMC = "Biological factors",
+      Strain_Timepoint_MMC = "Biological factors",
       Replicate = "Replicate"
     ),
     Factor = factor(
@@ -456,7 +441,7 @@ To assess batch effects at the transcriptome-wide level, we used permutational m
 
 ### Global batch test
 
-We first performed a global PERMANOVA including the main biological factors and its interactions together with Replicate as a potential batch effect. In this model, biological factors explained the majority of the transcriptomic variation. Time was the dominant source of variability (R² = 25.69%, p < 0.001), followed by MMC (R² = 21.42%, p < 0.001) and Strain (R² = 11.71%, p < 0.001). Replicate accounted for a much smaller fraction of the total variance (R² = 2.76%) and showed a marginal effect (p = 0.0595). This suggests that, although Replicate introduces some variability in the data, its contribution is minor compared to the intended biological structure of the experiment.
+We first performed a global PERMANOVA including the main biological factors and its interactions together with Replicate as a potential batch effect. In this model, biological factors explained the majority of the transcriptomic variation. Time point was the dominant source of variability (R² = 25.69%, p < 0.001), followed by MMC (R² = 21.42%, p < 0.001) and Strain (R² = 11.71%, p < 0.001). Replicate accounted for a much smaller fraction of the total variance (R² = 2.76%) and showed a marginal effect (p = 0.0595). This suggests that, although Replicate introduces some variability in the data, its contribution is minor compared to the intended biological structure of the experiment.
 
 Overall, the global PERMANOVA indicates that transcriptomic variation is primarily driven by biological factors, while the batch effect associated with Replicate is limited in magnitude and does not dominate the expression space.
 
@@ -467,8 +452,10 @@ Overall, the global PERMANOVA indicates that transcriptomic variation is primari
 #| label: adonis_result
 #| code-fold: true
 
+set.seed(0)
+
 adonis_result <- adonis2(
-  t(expr_mat) ~ Strain * Time + Strain * MMC + Replicate,
+  t(expr_mat) ~ Replicate + Strain * Time_point + Strain * MMC,
   data = metadata,
   permutations = 9999,
   by = "terms"
@@ -496,11 +483,13 @@ Together, these results demonstrate that Replicate introduces a reproducible bat
 #| label: adonis_batch_within
 #| code-fold: true
 
+set.seed(0)
+
 adonis_batch_within <- adonis2(
   t(expr_mat) ~ Replicate,
   data = metadata,
   permutations = 9999,
-  strata = interaction(metadata$Strain, metadata$Time, metadata$MMC)
+  strata = interaction(metadata$Strain, metadata$Time_point, metadata$MMC)
 )
 
 datatable(adonis_batch_within, colnames = c("Term", "DF", "SS", "R²", "F statistic", "Permutated p value")) %>%
@@ -510,15 +499,15 @@ datatable(adonis_batch_within, colnames = c("Term", "DF", "SS", "R²", "F statis
 
 ### Interaction between strain and batch effect
 
-To assess whether the batch effect associated with Replicate differed among strains, we extended the PERMANOVA model to include a Strain × Replicate interaction while accounting for the experimental factors Time and MMC. Marginal tests were used to evaluate each estimable term independently of the order in which terms were entered into the model.
+To assess whether the batch effect associated with Replicate differed among strains, we extended the PERMANOVA model to include a Strain × Replicate interaction while accounting for the experimental factors Time point and MMC. Marginal tests were used to evaluate each estimable term independently of the order in which terms were entered into the model.
 
-The Strain × Time interaction was highly significant (R² = 13.00%, p < 0.001), indicating that temporal changes in the overall transcriptomic profiles differed among strains. This result supports the biological relevance of accounting for strain-specific temporal responses in downstream analyses.
+The Strain × Time point interaction was highly significant (R² = 13.00%, p < 0.001), indicating that temporal changes in the overall transcriptomic profiles differed among strains. This result supports the biological relevance of accounting for strain-specific temporal responses in downstream analyses.
 
 The Strain × MMC interaction was also highly significant (R² = 6.40%, p < 0.001), indicating that the multivariate transcriptional response associated with MMC treatment differed among strains. Thus, strain-specific responses to MMC contribute to the overall structure of the transcriptomic data and should be considered in downstream statistical models.
 
-By comparison, the Strain × Replicate interaction explained a smaller proportion of the total variance (R² = 4.59%) and did not reach the conventional significance threshold (p = 0.058). Therefore, the analysis did not provide significant evidence that the batch effect associated with Replicate differed systematically among strains. Nevertheless, given the proximity of the p value to 0.05 and the variance explained by this interaction, minor strain-specific differences in the batch effect cannot be completely excluded.
+By comparison, the Strain × Replicate interaction explained a smaller proportion of the total variance (R² = 4.59%) and did not reach the conventional significance threshold (p = 0.057). Therefore, the analysis did not provide significant evidence that the batch effect associated with Replicate differed systematically among strains. Nevertheless, given the proximity of the p value to 0.05 and the variance explained by this interaction, minor strain-specific differences in the batch effect cannot be completely excluded.
 
-Overall, these results support modeling Replicate as an additive covariate to account for variation associated with the day of sample preparation, without including a Strain × Replicate interaction. In contrast, the significant Strain × Time and Strain × MMC interactions support explicitly accounting for strain-specific temporal and MMC responses in downstream statistical models.
+Overall, these results support modeling Replicate as an additive covariate to account for variation associated with the day of sample preparation, without including a Strain × Replicate interaction. In contrast, the significant Strain × Time point and Strain × MMC interactions support explicitly accounting for strain-specific temporal and MMC responses in downstream statistical models.
 
 ```{r}
 #| echo: true
@@ -527,8 +516,10 @@ Overall, these results support modeling Replicate as an additive covariate to ac
 #| label: adonis_inter
 #| code-fold: true
 
+set.seed(0)
+
 adonis_inter <- adonis2(
-  t(expr_mat) ~ Strain * Time + Strain * MMC + Replicate + Strain:Replicate,
+  t(expr_mat) ~ Strain * Time_point + Strain * MMC + Replicate + Strain * Replicate,
   data = metadata,
   permutations = 9999,
   by = "margin"
@@ -541,7 +532,7 @@ datatable(adonis_inter, colnames = c("Term", "DF", "SS", "R²", "F statistic", "
 
 ### Batch effect assessed separately for each strain
 
-To further evaluate whether the batch effect associated with Replicate differs across strains, we performed PERMANOVA analyses independently for each strain. In these tests, only samples belonging to a given strain were considered and permutations were restricted within Time × MMC strata to control for both temporal and induction-related effects. This approach allows the assessment of batch effects within each strain while accounting for the major biological sources of expression variation.
+To further evaluate whether the batch effect associated with Replicate differs across strains, we performed PERMANOVA analyses independently for each strain. In these tests, only samples belonging to a given strain were considered and permutations were restricted within Time point × MMC strata to control for both temporal and induction-related effects. This approach allows the assessment of batch effects within each strain while accounting for the major biological sources of expression variation.
 
 Across all three strains, Replicate explained a similar proportion of transcriptomic variance, with R² values of 8.16% for GBJ002, 8.08% for GIL01 and 8.59% for GIL16. In all cases, the effect of Replicate was statistically significant (p < 0.05), indicating that it consistently contributes to expression variability within each strain.
 
@@ -559,6 +550,8 @@ Together with the interaction analysis, these findings support the conclusion th
 
 strain_levels <- unique(metadata$Strain)
 
+set.seed(0)
+
 res_list <- lapply(strain_levels, function(strain) {
 
   idx <- metadata$Strain == strain
@@ -566,8 +559,8 @@ res_list <- lapply(strain_levels, function(strain) {
   md_sub <- droplevels(metadata[idx, ])
   ex_sub <- expr_mat[, idx, drop = FALSE]
 
-  md_sub$Time_MMC <- interaction(
-    md_sub$Time,
+  md_sub$Timepoint_MMC <- interaction(
+    md_sub$Time_point,
     md_sub$MMC,
     drop = TRUE
   )
@@ -576,7 +569,7 @@ res_list <- lapply(strain_levels, function(strain) {
     t(ex_sub) ~ Replicate,
     data = md_sub,
     permutations = 9999,
-    strata = md_sub$Time_MMC
+    strata = md_sub$Timepoint_MMC
   )
 
   data.frame(
@@ -600,7 +593,7 @@ datatable(batch_per_strain, rownames = FALSE, colnames = c("Strain", "DF", "R²"
 
 Because phages (GIL01 and GIL16) contain genes that are not shared, we additionally evaluated the batch effect using strain-specific gene sets. For this purpose, independent DESeq2 objects were constructed for each strain, allowing the assessment of batch effects on the full transcriptome of each strain and avoiding potential underestimation of technical variability caused by restricting the analysis to shared genes.
 
-For each strain-specific dataset, variance-stabilized expression values were analyzed using PERMANOVA, testing the effect of Replicate while restricting permutations within Time × MMC strata to control for both temporal and induction-related effects. Under this framework, Replicate explained a comparable fraction of transcriptomic variance across all strains, with R² values of 8.09% for GBJ002, 7.74% for GIL01 and 8.22% for GIL16. In all cases, the effect of Replicate was statistically significant (p < 0.05).
+For each strain-specific dataset, variance-stabilized expression values were analyzed using PERMANOVA, testing the effect of Replicate while restricting permutations within Time point × MMC strata to control for both temporal and induction-related effects. Under this framework, Replicate explained a comparable fraction of transcriptomic variance across all strains, with R² values of 8.09% for GBJ002, 7.74% for GIL01 and 8.22% for GIL16. In all cases, the effect of Replicate was statistically significant (p < 0.05).
 
 These results closely mirror those obtained using the shared gene set and confirm that the batch effect associated with Replicate is not driven by the exclusion of strain-specific genes. Instead, Replicate consistently contributes a small but reproducible proportion of expression variability across the full gene complement of each strain.
 
@@ -636,7 +629,7 @@ make_dds_by_strain <- function(strain, counts, metadata) {
   DESeqDataSetFromMatrix(
     countData = counts_sub,
     colData   = md_sub,
-    design    = ~ Replicate + Time + MMC
+    design    = ~ Replicate + Time_point + MMC
   )
 }
 
@@ -652,6 +645,8 @@ dds_list <- lapply(strains, function(strain) {
 
 names(dds_list) <- strains
 
+set.seed(0)
+
 adonis_by_strain <- lapply(names(dds_list), function(strain) {
 
   dds <- DESeq(dds_list[[strain]])
@@ -661,7 +656,7 @@ adonis_by_strain <- lapply(names(dds_list), function(strain) {
     t(expr) ~ Replicate,
     data = as.data.frame(colData(dds)),
     permutations = 9999,
-    strata = interaction(colData(dds)$Time, colData(dds)$MMC, drop = TRUE)
+    strata = interaction(colData(dds)$Time_point, colData(dds)$MMC, drop = TRUE)
   )
 
   data.frame(

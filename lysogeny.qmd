@@ -51,6 +51,7 @@ counts <- read.csv("lysogeny_counts.tsv", sep = "\t", header = TRUE, row.names =
 
 metadata <- read.csv("lysogeny_metadata.tsv", sep = "\t", header = TRUE)
 metadata$Strain <- factor(metadata$Strain, levels = c("GBJ002", "GIL01", "GIL16"))
+metadata$Replicate <- factor(metadata$Replicate, levels = c("I", "II", "III"))
 
 annotation <- readRDS(file = "GBJ002-GIL01-GIL16.rds")
 ```
@@ -305,12 +306,6 @@ plotDispEsts(dds)
 
 In this section, we evaluated the presence and magnitude of a potential batch effect associated with experimental replication.
 
-```{r}
-#| include: false
-
-set.seed(0)
-```
-
 ## Explained variance per gene and factor
 
 First, we compared the proportion of gene expression variance explained by Strain and by Replicate as a proxy for batch effects. To ensure comparability across all lysogeny samples, this analysis was restricted to the gene set shared across conditions, corresponding to genes from GBJ002 (including both chromosomal genes and those located on pBtic235).
@@ -328,9 +323,6 @@ These results indicate that thre is no batch effect associated with Replicate an
 #| warning: false
 #| message: false
 
-metadata <- metadata %>%
-  mutate(Replicate = factor(sub(".*_", "", Sample)))
-
 dds <- DESeqDataSetFromMatrix(
   countData = counts,
   colData   = metadata,
@@ -342,13 +334,15 @@ dds <- dds[!grepl("^GIL", rownames(dds)), ]
 
 expr_mat <- assay(vst(dds, blind = FALSE))
 
+set.seed(0)
+
 var_explained <- apply(expr_mat, 1, function(gene_expr) {
-  model <- aov(gene_expr ~ Strain + Replicate, data = metadata)
+  model <- aov(gene_expr ~ Replicate + Strain, data = metadata)
   ss <- summary(model)[[1]][["Sum Sq"]]
   total <- sum(ss)
   c(
-    Strain     = ss[1] / total,
-    Replicate = ss[2] / total
+    Strain = ss[2] / total,
+    Replicate = ss[1] / total
   )
 })
 
@@ -362,13 +356,14 @@ var_long <- var_explained %>%
     values_to = "VarianceExplained"
   ) %>%
   mutate(
-      VariancePct = VarianceExplained * 100,
-      hover_text = paste0(
-        "Gene: ", Gene,
-        "<br>Factor: ", Factor,
-        "<br>Explained variance (%): ", round(VariancePct, 2)
-      )
+    Factor = factor(Factor, levels = c("Strain", "Replicate")),
+    VariancePct = VarianceExplained * 100,
+    hover_text = paste0(
+      "Gene: ", Gene,
+      "<br>Factor: ", Factor,
+      "<br>Explained variance (%): ", round(VariancePct, 2)
     )
+  )
 
 p <- ggplot(
   var_long,
@@ -400,8 +395,10 @@ Overall, the PERMANOVA demonstrates that transcriptomic variation is overwhelmin
 #| label: adonis_result
 #| code-fold: true
 
+set.seed(0)
+
 adonis_result <- adonis2(
-  t(expr_mat) ~ Strain + Replicate,
+  t(expr_mat) ~ Replicate + Strain,
   data = metadata,
   permutations = 9999,
   by = "terms"
@@ -429,6 +426,8 @@ Together, these results indicate that Replicate does not introduce a reproducibl
 #| label: adonis_batch_within
 #| code-fold: true
 #| message: false
+
+set.seed(0)
 
 adonis_batch_within <- adonis2(
   t(expr_mat) ~ Replicate,

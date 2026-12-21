@@ -46,7 +46,7 @@ In order to perform the GIL16 vs GBJ002 strains contrast, we established a logâ‚
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = c("Strain", "GIL16", "GBJ002"), lfcThreshold = log2(1.5))
+contrast <- results(dds, contrast = c("Strain", "GIL16", "GBJ002"), lfcThreshold = log2(1.5), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
