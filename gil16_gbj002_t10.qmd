@@ -48,7 +48,7 @@ In order to perform the GIL16 vs GBJ002 strains contrast at 10 minutes, we estab
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time10", "StrainGIL16.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point10", "StrainGIL16.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%

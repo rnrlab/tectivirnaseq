@@ -42,7 +42,7 @@ In order to perform the time 60-mock vs 0 contrast, we established a log₂ fold
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = c("Time", "60", "0"), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = c("Time_point", "60", "0"), lfcThreshold = log2(1.5), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%

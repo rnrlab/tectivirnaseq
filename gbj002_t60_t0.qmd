@@ -42,7 +42,7 @@ In order to perform the time 60 vs 0 contrast, we established a log₂ fold-chan
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Time_60_vs_0", "MMC_TRUE_vs_FALSE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Time_point_60_vs_0", "MMC_TRUE_vs_FALSE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
