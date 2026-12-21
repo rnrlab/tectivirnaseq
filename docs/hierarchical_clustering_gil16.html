@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Eduardo Lozano">
-<meta name="dcterms.date" content="2026-12-01">
+<meta name="dcterms.date" content="2026-12-21">
 
 <title>GIL16 hierarchical clustering – TectiviRNAseq</title>
 <style>
@@ -493,7 +493,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 1, 2026</p>
+      <p class="date">December 21, 2026</p>
     </div>
   </div>
   
@@ -1654,8 +1654,7 @@ Insufficient null            Robust       Very robust       Within null
 <summary>Code</summary>
 <div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>gil16_clusters <span class="ot">&lt;-</span> <span class="fu">split</span>(cluster_gene_table<span class="sc">$</span>Gene, cluster_gene_table<span class="sc">$</span>Cluster)</span>
 <span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(gil16_clusters, <span class="at">file =</span> <span class="st">"gil16_clusters.rds"</span>)</span>
-<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(clusters_stability, <span class="at">file =</span> <span class="st">"gil16_clusters_stability.rds"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(gil16_clusters, <span class="at">file =</span> <span class="st">"gil16_clusters.rds"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 </div>
 

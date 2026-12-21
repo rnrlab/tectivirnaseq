@@ -460,7 +460,7 @@ In order to perform the GIL16 vs GIL01 strains contrast, we established a log₂
 #| label: contrast_tectivirus_genes
 #| code-fold: true
 
-contrast_tectivirus <- results(dds_tectivirus, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time60", "StrainGIL01.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast_tectivirus <- results(dds_tectivirus, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time_point60", "StrainGIL01.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
 contrast_tectivirus_df <- as.data.frame(contrast_tectivirus)
 
 contrast_tectivirus_df <- contrast_tectivirus_df %>%
