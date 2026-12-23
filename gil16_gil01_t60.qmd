@@ -41,7 +41,7 @@ all_genes <- rownames(dds)
 
 To analyze differential expression across strains and time points, we performed all statistical modeling within a single DESeq2 dataset rather than creating separate DESeq2 objects for each time point. Because the experimental design includes strong temporal dynamics associated with phage induction, library composition changes substantially across conditions. Analyzing all samples together allows DESeq2 to estimate size factors and dispersion parameters using the full dataset, thereby borrowing statistical strength across conditions and ensuring a consistent normalization framework. Importantly, replicate effects (treated as a batch factor in the model) are captured globally; splitting the dataset by time would force DESeq2 to re‑estimate normalization and dispersion independently for each subset, disrupting the shared technical structure of the experiment and potentially introducing artificial differences. Using a unified DESeq2 object therefore provides a coherent, statistically robust foundation that preserves biological comparability, controls technical variation and enables accurate strain‑level contrasts at each time point.
 
-In order to perform the GIL16 vs GIL01 strains contrast at 60 minutes, we established a log₂ fold-change (LFC) of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively. The default value is 0, but when performing the other contrasts we obtained too many differentially expressed (DE) genes. This violates one of DESeq2's key assumptions, which is that most genes are not differentially expressed.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -50,7 +50,7 @@ In order to perform the GIL16 vs GIL01 strains contrast at 60 minutes, we establ
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time_point60", "StrainGIL01.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time_point60", "StrainGIL01.MMCTRUE")), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
@@ -80,9 +80,12 @@ contrast_df <- contrast_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, only 3 upregulated genes were obtained. Below is an interactive table where all DE genes can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -91,9 +94,9 @@ As can be seen in the `summary()` results, only 3 upregulated genes were obtaine
 #| label: general_results
 #| code-fold: true
 
-summary(contrast, alpha = 0.05)
-
-datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
+                      contrast_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -101,6 +104,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
             buttons = c("copy", "csv", "excel"),
             fixedColumns = list(leftColumns = 2, rightColumns = 2),
             scrollX = TRUE,
+            scrollY = 400,
             scroller = TRUE,
             deferRender = TRUE)) %>%
   formatRound(columns = c("Mean_normalized_counts", "LFC"), digits = 2) %>%
@@ -109,7 +113,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
 
 # MA plot
 
-A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level.
+A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level. However, some genes may be highlighted despite not meeting the selected LFC threshold, as the plotting function colours genes based on their adjusted p-values without considering this additional threshold.
 
 ```{r}
 #| echo: true
@@ -122,24 +126,9 @@ A MA plot visualizes the relationship between the mean expression and the LFC fo
 plotMA(contrast, alpha = 0.05, xlab = "Mean of normalized counts", ylab = "LFC")
 ```
 
-# DE genes
-
-DE genes are defined as those with an adjusted p-value below 0.05. Among them, upregulated genes are extracted as those with a LFC > 0.58, while downregulated genes are defined as those with an LFC < -0.58.
-
-```{r}
-#| echo: true
-#| eval: true
-#| error: true
-#| label: de_genes
-#| code-fold: true
-
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
-```
-
 # Volcano plot
 
-A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis. Only three genes were upregulated, i.e., more expressed in the GIL16 samples than in the GIL01 samples.
+A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis.
 
 ```{r}
 #| echo: true
@@ -198,7 +187,7 @@ datatable(cog_down, rownames = FALSE, caption = "Negative enrichment", colnames 
 
 ## KEGG
 
-According to KEGG categories, there was a positive enrichment in carbon metabolism pathawys.
+According to KEGG categories, there were two positive enrichments metabolic pathways.
 
 ```{r}
 #| echo: true
@@ -451,7 +440,7 @@ dds_tectivirus <- DESeq(dds_tectivirus)
 dds_tectivirus <- dds_tectivirus[grepl("^(g|dnt)", rownames(dds_tectivirus)), ]
 ```
 
-In order to perform the GIL16 vs GIL01 strains contrast, we established a log₂ fold-change (LFC) of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -460,7 +449,7 @@ In order to perform the GIL16 vs GIL01 strains contrast, we established a log₂
 #| label: contrast_tectivirus_genes
 #| code-fold: true
 
-contrast_tectivirus <- results(dds_tectivirus, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time_point60", "StrainGIL01.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast_tectivirus <- results(dds_tectivirus, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point60", "StrainGIL16.MMCTRUE"), c("Strain_GIL01_vs_GBJ002", "StrainGIL01.Time_point60", "StrainGIL01.MMCTRUE")), independentFiltering = FALSE)
 contrast_tectivirus_df <- as.data.frame(contrast_tectivirus)
 
 contrast_tectivirus_df <- contrast_tectivirus_df %>%
@@ -484,9 +473,12 @@ contrast_tectivirus_df <- contrast_tectivirus_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, only 1 upregulated gene was obtained. Below is an interactive table where this gene can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_tectivirus_genes)`) and downregulated (`r length(down_tectivirus_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -495,9 +487,9 @@ As can be seen in the `summary()` results, only 1 upregulated gene was obtained.
 #| label: tectivirus_results
 #| code-fold: true
 
-summary(contrast_tectivirus, alpha = 0.05)
-
-datatable(contrast_tectivirus_df[!is.na(contrast_tectivirus_df$Adjusted_p_value) & contrast_tectivirus_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_tectivirus_df[!is.na(contrast_tectivirus_df$Adjusted_p_value) &
+                      contrast_tectivirus_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_tectivirus_df$LFC) > log2(1.5), ],
           colnames = c("Gene symbol", "Description", "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
             dom = "Brftip",

@@ -33,7 +33,7 @@ dds <- DESeq(dds)
 all_genes <- rownames(dds)
 ```
 
-In order to perform the time 10 vs 0 contrast, we established a log₂ fold-change (LFC) threshold of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively. The default value is 0, but when performing the other contrasts we obtained too many differentially expressed (DE) genes. This violates one of DESeq2's key assumptions, which is that most genes are not differentially expressed.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -42,7 +42,7 @@ In order to perform the time 10 vs 0 contrast, we established a log₂ fold-chan
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Time_point_10_vs_0", "MMC_TRUE_vs_FALSE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Time_point_10_vs_0", "MMC_TRUE_vs_FALSE")), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%

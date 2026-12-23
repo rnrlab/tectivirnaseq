@@ -39,7 +39,7 @@ all_genes <- rownames(dds)
 
 To analyze differential expression across strains and time points, we performed all statistical modeling within a single DESeq2 dataset rather than creating separate DESeq2 objects for each time point. Because the experimental design includes strong temporal dynamics associated with phage induction, library composition changes substantially across conditions. Analyzing all samples together allows DESeq2 to estimate size factors and dispersion parameters using the full dataset, thereby borrowing statistical strength across conditions and ensuring a consistent normalization framework. Importantly, replicate effects (treated as a batch factor in the model) are captured globally; splitting the dataset by time would force DESeq2 to re‑estimate normalization and dispersion independently for each subset, disrupting the shared technical structure of the experiment and potentially introducing artificial differences. Using a unified DESeq2 object therefore provides a coherent, statistically robust foundation that preserves biological comparability, controls technical variation and enables accurate strain‑level contrasts at each time point.
 
-In order to perform the GIL16 vs GBJ002 strains contrast at 30 minutes, we established a log₂ fold-change (LFC) of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively. The default value is 0, but when performing the other contrasts we obtained too many differentially expressed (DE) genes. This violates one of DESeq2's key assumptions, which is that most genes are not differentially expressed.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -48,7 +48,7 @@ In order to perform the GIL16 vs GBJ002 strains contrast at 30 minutes, we estab
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point30", "StrainGIL16.MMCTRUE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Strain_GIL16_vs_GBJ002", "StrainGIL16.Time_point30", "StrainGIL16.MMCTRUE")), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
@@ -78,9 +78,12 @@ contrast_df <- contrast_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, 84 upregulated and 147 downregulated genes were obtained. In addition, 389 genes were discarded due to low counts, likely because they are expressed in other contrasts. Below is an interactive table where all DE genes can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -89,9 +92,9 @@ As can be seen in the `summary()` results, 84 upregulated and 147 downregulated 
 #| label: general_results
 #| code-fold: true
 
-summary(contrast, alpha = 0.05)
-
-datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
+                      contrast_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -108,7 +111,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
 
 # MA plot
 
-A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level.
+A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level. However, some genes may be highlighted despite not meeting the selected LFC threshold, as the plotting function colours genes based on their adjusted p-values without considering this additional threshold.
 
 ```{r}
 #| echo: true
@@ -121,24 +124,9 @@ A MA plot visualizes the relationship between the mean expression and the LFC fo
 plotMA(contrast, alpha = 0.05, xlab = "Mean of normalized counts", ylab = "LFC")
 ```
 
-# DE genes
-
-DE genes are defined as those with an adjusted p-value below 0.05. Among them, upregulated genes are extracted as those with a LFC > 0.58, while downregulated genes are defined as those with an LFC < -0.58.
-
-```{r}
-#| echo: true
-#| eval: true
-#| error: true
-#| label: de_genes
-#| code-fold: true
-
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
-```
-
 # Volcano plot
 
-A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis. This time, we found many genes both upregulated and downregulated. Among the former, GBJ002-DNT_227 stands out with a LFC ≈ 3 and we found many tRNA and ribosomal proteins genes. Among the latter, a portion of the DE genes on the chromosome correspond to the prophage region. Additionally, many pBtic235 genes are downregulated, indicating that GIL16 also influences the expression of this phage-plasmid, similar to what is observed with GIL01 in the GIL01 vs GBJ002 contrast at 30 minutes and in the study by [Pavlin *et al*. (2022)](https://doi.org/10.1038/s42003-022-04238-3).
+A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis. We found many genes both upregulated and downregulated. Among the former, GBJ002-DNT_227 stands out with a LFC ≈ 3 and we found many tRNA and ribosomal proteins genes. Among the latter, a portion of the DE genes on the chromosome correspond to the prophage region B. Additionally, many pBtic235 genes are downregulated, indicating that GIL16 also influences the expression of this phage-plasmid, similar to what is observed with GIL01 in the GIL01 vs GBJ002 contrast at 30 minutes and in the study by [Pavlin *et al*. (2022)](https://doi.org/10.1038/s42003-022-04238-3).
 
 ```{r}
 #| echo: true
@@ -156,7 +144,7 @@ In this section, we present the results of enrichment analyses based on the COG 
 
 ## COG
 
-According to COG categories, we found positive enrichment in translation, ribosomal structure and biogenesis (**J**) due to 37 DE genes and negative enrichment in function unknown (**S**) due to 38 DE genes.
+According to COG categories, we found positive enrichment in translation, ribosomal structure and biogenesis (**J**), coenzyme transport and metabolism (**H**), energy production and conversion (**C**) and replication, recombination and repair (**L**) due to 95, 41, 34 and 25 upregulated genes, respectively, and negative enrichment in function unknown (**S**) and mobilome: prophages, transposons (**X**) due to 155 and 10 downregulated genes, respectively.
 
 ```{r}
 #| echo: true
@@ -197,7 +185,7 @@ datatable(cog_down, rownames = FALSE, caption = "Negative enrichment", colnames 
 
 ## KEGG
 
-According to KEGG categories, we found two positive enrichments and one negative. The positive enrichments were related to translation and metabolism of cofactors and vitamins pathways due to 30 and 4 DE genes, respectively. The negative enrichment was associated with aromatic amino acid biosynthesis through anthranilate synthase component I (GBJ002_04007), anthranilate synthase (GBJ002_04008) and phosphoribosylanthranilate isomerase (GBJ002_04011) genes.
+According to KEGG categories, we found ten positive enrichments and one negative. The positive enrichments were related to translation and metabolic pathways, while the negative enrichment was associated with aromatic amino acid biosynthesis.
 
 ```{r}
 #| echo: true
@@ -222,6 +210,7 @@ kegg_down <- kegg_enrichment(down_genes, all_genes)
 datatable(kegg_up, rownames = FALSE, caption = "Positive enrichment",
   extensions = "Scroller", options = list(
     scrollX = TRUE,
+    scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
   formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 3) %>%
@@ -278,6 +267,7 @@ datatable(go_bp_up, rownames = FALSE, caption = "Positive enrichment", extension
 datatable(go_bp_down, rownames = FALSE, caption = "Negative enrichment", extensions = "Scroller",
   options = list(
     scrollX = TRUE,
+    scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
   formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
@@ -319,7 +309,7 @@ datatable(go_cc_down, rownames = FALSE, caption = "Negative enrichment", extensi
 
 ## EC
 
-The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, although no statistically significant results were obtained in any case.
+The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, achieving statistically significant results in all of them.
 
 ```{r}
 #| echo: true

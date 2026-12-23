@@ -37,7 +37,7 @@ dds <- dds[!grepl("^GIL", rownames(dds)), ]
 all_genes <- rownames(dds)
 ```
 
-In order to perform the GIL01 vs GBJ002 strains contrast, we established a log₂ fold-change (LFC) of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively. The default value is 0, but when performing the other contrasts we obtained too many differentially expressed (DE) genes. This violates one of DESeq2's key assumptions, which is that most genes are not differentially expressed.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -46,7 +46,7 @@ In order to perform the GIL01 vs GBJ002 strains contrast, we established a log�
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = c("Strain", "GIL01", "GBJ002"), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = c("Strain", "GIL01", "GBJ002"), independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
@@ -76,9 +76,12 @@ contrast_df <- contrast_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, only 36 upregulated and 36 downregulated genes were obtained. Below is an interactive table where all DE genes can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -87,9 +90,9 @@ As can be seen in the `summary()` results, only 36 upregulated and 36 downregula
 #| label: general_results
 #| code-fold: true
 
-summary(contrast, alpha = 0.05)
-
-datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
+                      contrast_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -106,7 +109,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
 
 # MA plot
 
-A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level.
+A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level. However, some genes may be highlighted despite not meeting the selected LFC threshold, as the plotting function colours genes based on their adjusted p-values without considering this additional threshold.
 
 ```{r}
 #| echo: true
@@ -119,24 +122,9 @@ A MA plot visualizes the relationship between the mean expression and the LFC fo
 plotMA(contrast, alpha = 0.05, xlab = "Mean of normalized counts", ylab = "LFC")
 ```
 
-# DE genes
-
-DE genes are defined as those with an adjusted p-value below 0.05. Among them, upregulated genes are extracted as those with a LFC > 0.58, while downregulated genes are defined as those with an LFC < -0.58.
-
-```{r}
-#| echo: true
-#| eval: true
-#| error: true
-#| label: de_genes
-#| code-fold: true
-
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
-```
-
 # Volcano plot
 
-A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis. Although relatively few DE genes are observed, several of the downregulated genes are located in the prophage region (GBJ002_00964 to GBJ002_01009) previously identified on the GBJ002 chromosome. Additionally, some downregulared genes are algo present on pBtic235, similar to what is observed in the study by [Pavlin *et al*. (2022)](https://doi.org/10.1038/s42003-022-04238-3).
+A volcano plot displays each gene according to its LFC on the x-axis and the statistical significance (−log₁₀ adjusted p-value) on the y-axis. Several of the downregulated genes are located in the prophage region B previously identified on the GBJ002 chromosome. Additionally, some downregulared genes are algo present on pBtic235, similar to what is observed in the study by [Pavlin *et al*. (2022)](https://doi.org/10.1038/s42003-022-04238-3).
 
 ```{r}
 #| echo: true
@@ -154,7 +142,7 @@ In this section, we present the results of enrichment analyses based on the COG 
 
 ## COG
 
-According to COG categories, we only found positive enrichment in defense mechanisms (**V**) due to the following genes: GBJ002_03367 (YoaR-like putative peptidoglycan binding domain-containing protein), GBJ002_03570 (ABC transporter permease), GBJ002_03572 (efflux RND transporter periplasmic adaptor subunit), GBJ002_04203 (phage shock protein A) and GBJ002_04384 (multidrug export protein MepA). Negative enrichments were found on function unknown (**S**) and mobilome: prophages, transposons (**X**) categories.
+According to COG categories, we found positive enrichments in translation, ribosomal structure and biogenesis (**J**) and inorganic ion transport and metabolism (**P**) due to 29 and 19 upregulated genes, respectively. Negative enrichments were found on mobilome: prophages, transposons (**X**), cell motility (**N**) and function unknown (**S**) categories.
 
 ```{r}
 #| echo: true
@@ -195,7 +183,7 @@ datatable(cog_down, rownames = FALSE, caption = "Negative enrichment", colnames 
 
 ## KEGG
 
-According to KEGG categories, we only found positive  enrichments related to metabolic and membrane transport pathways.
+According to KEGG categories, we found positive enrichments related to amino acid metabolism and translation pathways. Negative enrichments were associated with cell motility, replication and repair and folding, sorting and degradation pathways.
 
 ```{r}
 #| echo: true
@@ -267,6 +255,7 @@ go_cc_down <- go_enrichment(down_genes, all_genes, "CC")
 datatable(go_bp_up, rownames = FALSE, caption = "Positive enrichment", extensions = "Scroller",
   options = list(
     scrollX = TRUE,
+    scrollY = 400,
     scroller = TRUE,
     deferRender = TRUE)) %>%
   formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
@@ -315,7 +304,7 @@ datatable(go_cc_down, rownames = FALSE, caption = "Negative enrichment", extensi
 
 ## EC
 
-The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, although no statistically significant results were obtained in any case.
+The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, achieving statistically significant results in the first and third levels. Oxidoreductases (**1**) number was enriched due to 23 upregulated genes, while nucleotidyltransferases (**2.7.7**) number was enriched due to 11 downregulated genes.
 
 ```{r}
 #| echo: true
