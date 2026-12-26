@@ -1185,9 +1185,9 @@ create_summary <- function(contrast_name = "contrast", rds_name = "result"){
     contrast_tectivirus_summary <- data.frame(
       Size = c(
         sum(contrast_tectivirus$Adjusted_p_value < 0.05 &
-              contrast_tectivirus$LFC > log2(1.5), na.rm = TRUE),
+              contrast_tectivirus$LFC > 1, na.rm = TRUE),
         sum(contrast_tectivirus$Adjusted_p_value < 0.05 &
-              contrast_tectivirus$LFC < -log2(1.5), na.rm = TRUE)
+              contrast_tectivirus$LFC < -1, na.rm = TRUE)
       ),
       row.names = c("UP", "DOWN"),
       check.names = FALSE
@@ -1246,14 +1246,14 @@ create_summary <- function(contrast_name = "contrast", rds_name = "result"){
       !is.na(out$Adjusted_p_value) &
         !is.na(out$LFC) &
         out$Adjusted_p_value < 0.05 &
-        out$LFC > log2(1.5)
+        out$LFC > 1
     ] <- "UP"
 
     out$DE_status[
       !is.na(out$Adjusted_p_value) &
         !is.na(out$LFC) &
         out$Adjusted_p_value < 0.05 &
-        out$LFC < -log2(1.5)
+        out$LFC < -1
     ] <- "DOWN"
 
     out$DE_status <- factor(
@@ -2960,8 +2960,8 @@ volcano_plot <- function(contrast_df, limits = NULL, tectivirus = FALSE) {
   contrast_df$gene <- contrast_df$Gene_ID
 
   contrast_df$direction <- "N. S."
-  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC > log2(1.5)] <- "UP"
-  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC < -log2(1.5)] <- "DOWN"
+  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC > 1] <- "UP"
+  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC < -1] <- "DOWN"
 
   contrast_df$direction <- factor(contrast_df$direction, levels = c("UP", "DOWN", "N. S."))
 

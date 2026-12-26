@@ -42,7 +42,7 @@ In order to perform the time 60 vs 0 contrast, we established a log₂ fold-chan
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, contrast = list(c("Time_point_60_vs_0", "MMC_TRUE_vs_FALSE")), lfcThreshold = log2(1.5), independentFiltering = FALSE)
+contrast <- results(dds, contrast = list(c("Time_point_60_vs_0", "MMC_TRUE_vs_FALSE")), lfcThreshold = 1, independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
@@ -126,8 +126,8 @@ DE genes are defined as those with an adjusted p-value below 0.05. Among them, u
 #| label: de_genes
 #| code-fold: true
 
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > 1 & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -1 & !is.na(padj)))
 ```
 
 # Volcano plot
