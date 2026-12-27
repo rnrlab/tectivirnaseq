@@ -33,7 +33,7 @@ dds <- DESeq(dds)
 all_genes <- rownames(dds)
 ```
 
-In order to perform the time 60 vs 60-mock contrast, we established a log₂ fold-change (LFC) threshold of ±0.585. This value reflects an increase or decrease in expression of 50%, depending on whether it is positive or negative, respectively. The default value is 0, but when performing the other contrasts we obtained too many differentially expressed (DE) genes. This violates one of DESeq2's key assumptions, which is that most genes are not differentially expressed.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -42,7 +42,7 @@ In order to perform the time 60 vs 60-mock contrast, we established a log₂ fol
 #| label: contrast
 #| code-fold: true
 
-contrast <- results(dds, name = "MMC_TRUE_vs_FALSE", lfcThreshold = 1, independentFiltering = FALSE)
+contrast <- results(dds, name = "MMC_TRUE_vs_FALSE", independentFiltering = FALSE)
 contrast_df <- as.data.frame(contrast)
 
 contrast_df <- contrast_df %>%
@@ -72,9 +72,12 @@ contrast_df <- contrast_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, 728 upregulated and 558 downregulated genes were obtained. Below is an interactive table where all DE genes can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -83,9 +86,9 @@ As can be seen in the `summary()` results, 728 upregulated and 558 downregulated
 #| label: general_results
 #| code-fold: true
 
-summary(contrast, alpha = 0.05)
-
-datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
+                      contrast_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -102,7 +105,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
 
 # MA plot
 
-A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level.
+A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level. However, some genes may be highlighted despite not meeting the selected LFC threshold, as the plotting function colours genes based on their adjusted p-values without considering this additional threshold.
 
 ```{r}
 #| echo: true
@@ -113,21 +116,6 @@ A MA plot visualizes the relationship between the mean expression and the LFC fo
 #| message: false
 
 plotMA(contrast, alpha = 0.05, xlab = "Mean of normalized counts", ylab = "LFC")
-```
-
-# DE genes
-
-DE genes are defined as those with an adjusted p-value below 0.05. Among them, upregulated genes are extracted as those with a LFC > 0.58, while downregulated genes are defined as those with an LFC < -0.58.
-
-```{r}
-#| echo: true
-#| eval: true
-#| error: true
-#| label: de_genes
-#| code-fold: true
-
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > 1 & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -1 & !is.na(padj)))
 ```
 
 # Volcano plot

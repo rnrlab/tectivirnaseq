@@ -33,7 +33,7 @@ dds <- DESeq(dds)
 all_genes <- rownames(dds)
 ```
 
-DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of 1 was applied to select genes with larger expression changes, classifying those with an LFC > 1 as upregulated and those with an LFC < -1 as downregulated.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -72,9 +72,12 @@ contrast_df <- contrast_df %>%
     LFC,
     Adjusted_p_value
   )
+
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
-As can be seen in the `summary()` results, only 19 upregulated genes were obtained. In addition, 782 genes were discarded due to low counts, probably because they are expressed in latter times or in the absence of GIL16. Below is an interactive table where all DE genes can be viewed individually.
+The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
 
 ```{r}
 #| echo: true
@@ -83,9 +86,9 @@ As can be seen in the `summary()` results, only 19 upregulated genes were obtain
 #| label: general_results
 #| code-fold: true
 
-summary(contrast, alpha = 0.05)
-
-datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjusted_p_value < 0.05, ],
+datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
+                      contrast_df$Adjusted_p_value < 0.05 &
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -102,7 +105,7 @@ datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) & contrast_df$Adjuste
 
 # MA plot
 
-A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level.
+A MA plot visualizes the relationship between the mean expression and the LFC for each gene. It helps to identify genes that are differentially expressed across conditions, highlighting those with large fold changes relative to their expression level. However, some genes may be highlighted despite not meeting the selected LFC threshold, as the plotting function colours genes based on their adjusted p-values without considering this additional threshold.
 
 ```{r}
 #| echo: true
@@ -113,20 +116,6 @@ A MA plot visualizes the relationship between the mean expression and the LFC fo
 #| message: false
 
 plotMA(contrast, alpha = 0.05, xlab = "Mean of normalized counts", ylab = "LFC")
-```
-
-# DE genes
-
-DE genes are defined as those with an adjusted p-value below 0.05. Among them, upregulated genes are extracted as those with a LFC > 0.58, while downregulated genes are defined as those with an LFC < -0.58.
-
-```{r}
-#| echo: true
-#| eval: true
-#| error: true
-#| label: de_genes
-#| code-fold: true
-
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > 1 & !is.na(padj)))
 ```
 
 # Volcano plot
@@ -159,6 +148,7 @@ According to COG categories, we found no enrichment.
 #| code-fold: true
 
 cog_up <- cog_enrichment(up_genes, all_genes)
+cog_down <- cog_enrichment(down_genes, all_genes)
 ```
 
 ```{r}
@@ -169,6 +159,15 @@ cog_up <- cog_enrichment(up_genes, all_genes)
 #| code-fold: true
 
 datatable(cog_up, rownames = FALSE, caption = "Positive enrichment", colnames = c(
+  "COG", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = "odds.ratio", digits = 2) %>%
+  formatSignif(columns = c("p.value", "padj"), digits = 3)
+
+datatable(cog_down, rownames = FALSE, caption = "Positive enrichment", colnames = c(
   "COG", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
   options = list(
     scrollX = TRUE,
@@ -192,6 +191,7 @@ According to KEGG categories, positive enrichment was found related to nucleotid
 #| code-fold: true
 
 kegg_up <- kegg_enrichment(up_genes, all_genes)
+kegg_down <- kegg_enrichment(down_genes, all_genes)
 ```
 
 ```{r}
@@ -202,6 +202,14 @@ kegg_up <- kegg_enrichment(up_genes, all_genes)
 #| code-fold: true
 
 datatable(kegg_up, rownames = FALSE, caption = "Positive enrichment",
+  extensions = "Scroller", options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 3) %>%
+  formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
+
+datatable(kegg_down, rownames = FALSE, caption = "Positive enrichment",
   extensions = "Scroller", options = list(
     scrollX = TRUE,
     scroller = TRUE,
@@ -224,10 +232,13 @@ The Gene Ontology (GO) is organized into three categories: **Biological Process*
 #| code-fold: true
 
 go_bp_up <- go_enrichment(up_genes, all_genes, "BP")
+go_bp_down <- go_enrichment(down_genes, all_genes, "BP")
 
 go_mf_up <- go_enrichment(up_genes, all_genes, "MF")
+go_mf_down <- go_enrichment(down_genes, all_genes, "MF")
 
 go_cc_up <- go_enrichment(up_genes, all_genes, "CC")
+go_cc_down <- go_enrichment(down_genes, all_genes, "CC")
 ```
 
 ```{r}
@@ -245,6 +256,14 @@ datatable(go_bp_up, rownames = FALSE, caption = "Positive enrichment", extension
   formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 
+datatable(go_bp_down, rownames = FALSE, caption = "Negative enrichment", extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
+  formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
+
 datatable(go_mf_up, rownames = FALSE, caption = "Positive enrichment", extensions = "Scroller",
   options = list(
     scrollX = TRUE,
@@ -253,7 +272,23 @@ datatable(go_mf_up, rownames = FALSE, caption = "Positive enrichment", extension
   formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
   formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
 
+datatable(go_mf_down, rownames = FALSE, caption = "Negative enrichment", extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
+  formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
+
 datatable(go_cc_up, rownames = FALSE, caption = "Positive enrichment", extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = c("RichFactor", "FoldEnrichment", "oddsRatio", "zScore"), digits = 2) %>%
+  formatSignif(columns = c("pvalue", "p.adjust", "qvalue"), digits = 3)
+
+datatable(go_cc_down, rownames = FALSE, caption = "Negative enrichment", extensions = "Scroller",
   options = list(
     scrollX = TRUE,
     scroller = TRUE,
@@ -274,10 +309,13 @@ The EC classification establishes up to four levels to define enzymes. In this s
 #| code-fold: true
 
 ec_1_up <- ec_enrichment(up_genes, all_genes, 1)
+ec_1_down <- ec_enrichment(down_genes, all_genes, 1)
 
 ec_2_up <- ec_enrichment(up_genes, all_genes, 2)
+ec_2_down <- ec_enrichment(down_genes, all_genes, 2)
 
 ec_3_up <- ec_enrichment(up_genes, all_genes, 3)
+ec_3_down <- ec_enrichment(down_genes, all_genes, 3)
 ```
 
 ```{r}
@@ -296,6 +334,15 @@ datatable(ec_1_up, rownames = FALSE, caption = "Positive enrichment", colnames =
   formatRound(columns = "odds.ratio", digits = 2) %>%
   formatSignif(columns = c("p.value", "padj"), digits = 3)
 
+datatable(ec_1_down, rownames = FALSE, caption = "Negative enrichment", colnames = c(
+  "EC number", "Class", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = "odds.ratio", digits = 2) %>%
+  formatSignif(columns = c("p.value", "padj"), digits = 3)
+
 datatable(ec_2_up, rownames = FALSE, caption = "Positive enrichment", colnames = c(
   "EC number", "Class", "Subclass", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
   options = list(
@@ -305,7 +352,25 @@ datatable(ec_2_up, rownames = FALSE, caption = "Positive enrichment", colnames =
   formatRound(columns = "odds.ratio", digits = 2) %>%
   formatSignif(columns = c("p.value", "padj"), digits = 3)
 
+datatable(ec_2_down, rownames = FALSE, caption = "Negative enrichment", colnames = c(
+  "EC number", "Class", "Subclass", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = "odds.ratio", digits = 2) %>%
+  formatSignif(columns = c("p.value", "padj"), digits = 3)
+
 datatable(ec_3_up, rownames = FALSE, caption = "Positive enrichment", colnames = c(
+  "EC number", "Class", "Subclass", "Sub-subclass", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
+  options = list(
+    scrollX = TRUE,
+    scroller = TRUE,
+    deferRender = TRUE)) %>%
+  formatRound(columns = "odds.ratio", digits = 2) %>%
+  formatSignif(columns = c("p.value", "padj"), digits = 3)
+
+datatable(ec_3_down, rownames = FALSE, caption = "Negative enrichment", colnames = c(
   "EC number", "Class", "Subclass", "Sub-subclass", "DE", "No DE", "Genes", "Odds ratio", "p value", "Adjusted p-value"), extensions = "Scroller",
   options = list(
     scrollX = TRUE,
@@ -327,9 +392,7 @@ This table contains a summary of the enrichments for each category. The subcateg
 #| code-fold: true
 
 es_up <- enrichment_summary(up_genes, categories = list(cog_up, kegg_up, go_bp_up, go_mf_up, go_cc_up, ec_1_up, ec_2_up, ec_3_up))
-es_down <- as.data.frame(matrix(NA, nrow = 1, ncol = 9))
-colnames(es_down) <- colnames(es_up)
-es_down[1, "Size"] <- 0
+es_down <- enrichment_summary(down_genes, categories = list(cog_down, kegg_down, go_bp_down, go_mf_down, go_cc_down, ec_1_down, ec_2_down, ec_3_down))
 es_de <- rbind(es_up, es_down)
 rownames(es_de) <- c("UP", "DOWN")
 

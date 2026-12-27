@@ -39,7 +39,7 @@ dds <- dds[!grepl("^GIL", rownames(dds)), ]
 all_genes <- rownames(dds)
 ```
 
-DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of 1 was applied to select genes with larger expression changes, classifying those with an LFC > 1 as upregulated and those with an LFC < -1 as downregulated.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -79,8 +79,8 @@ contrast_df <- contrast_df %>%
     Adjusted_p_value
   )
 
-up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > 1 & !is.na(padj)))
-down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -1 & !is.na(padj)))
+up_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_genes <- rownames(subset(contrast, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
 The interactive table below shows the upregulated (`r length(up_genes)`) and downregulated (`r length(down_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
@@ -94,7 +94,7 @@ The interactive table below shows the upregulated (`r length(up_genes)`) and dow
 
 datatable(contrast_df[!is.na(contrast_df$Adjusted_p_value) &
                       contrast_df$Adjusted_p_value < 0.05 &
-                      abs(contrast_df$LFC) > 1, ],
+                      abs(contrast_df$LFC) > log2(1.5), ],
           colnames = c("Gene ID", "Gene symbol", "Description", "COG category", "Family", "Association",
           "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
@@ -144,7 +144,7 @@ In this section, we present the results of enrichment analyses based on the COG 
 
 ## COG
 
-According to COG categories, we  found positive enrichment in translation, ribosomal structure and biogenesis (**J**), cell motility (**N**), carbohydrate transport and metabolism (**G**), coenzyme transport and metabolism (**H**), cytoskeleton (**Z**), nucleotide transport and metabolism (**F**) due to 139, 21, 53, 52, 5 and 31 upregulated genes, respectively, and negative enrichment in function unknown (**S**) and mobilome: prophages, transposons (**X**) due to 263 and 18 downregulated genes, respectively.
+According to COG categories, we found positive enrichment in translation, ribosomal structure and biogenesis (**J**), cell motility (**N**), carbohydrate transport and metabolism (**G**), coenzyme transport and metabolism (**H**), cytoskeleton (**Z**), nucleotide transport and metabolism (**F**) due to 139, 21, 53, 52, 5 and 31 upregulated genes, respectively, and negative enrichment in function unknown (**S**) and mobilome: prophages, transposons (**X**) due to 263 and 18 downregulated genes, respectively.
 
 ```{r}
 #| echo: true
@@ -307,7 +307,7 @@ datatable(go_cc_down, rownames = FALSE, caption = "Negative enrichment", extensi
 
 ## EC
 
-The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, achieving significant results at all of them for both upregulated and downregulated genes.
+The EC classification establishes up to four levels to define enzymes. In this section, the first three were analyzed, achieving significant results in all of them for both upregulated and downregulated genes.
 
 ```{r}
 #| echo: true
@@ -440,7 +440,7 @@ dds_tectivirus <- DESeq(dds_tectivirus)
 dds_tectivirus <- dds_tectivirus[grepl("^(g|dnt)", rownames(dds_tectivirus)), ]
 ```
 
-DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of 1 was applied to select genes with larger expression changes, classifying those with an LFC > 1 as upregulated and those with an LFC < -1 as downregulated.
+DESeq2's independent filtering was disabled because a preliminary filtering step had already been performed manually, ensuring that the same set of genes was evaluated across all contrasts derived from the same DESeq2 model. Differentially expressed (DE) genes were defined as those with an adjusted p-value < 0.05. Among these, an additional log₂ fold-change (LFC) threshold of log₂(1.5) was applied to select genes with larger expression changes, classifying those with an LFC > log₂(1.5) as upregulated and those with an LFC < -log₂(1.5) as downregulated.
 
 ```{r}
 #| echo: true
@@ -474,8 +474,8 @@ contrast_tectivirus_df <- contrast_tectivirus_df %>%
     Adjusted_p_value
   )
 
-up_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange > 1 & !is.na(padj)))
-down_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange < -1 & !is.na(padj)))
+up_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange > log2(1.5) & !is.na(padj)))
+down_tectivirus_genes <- rownames(subset(contrast_tectivirus, padj < 0.05 & log2FoldChange < -log2(1.5) & !is.na(padj)))
 ```
 
 The interactive table below shows the upregulated (`r length(up_tectivirus_genes)`) and downregulated (`r length(down_tectivirus_genes)`) genes identified after applying both the adjusted p-value and LFC thresholds.
@@ -489,7 +489,7 @@ The interactive table below shows the upregulated (`r length(up_tectivirus_genes
 
 datatable(contrast_tectivirus_df[!is.na(contrast_tectivirus_df$Adjusted_p_value) &
                       contrast_tectivirus_df$Adjusted_p_value < 0.05 &
-                      abs(contrast_tectivirus_df$LFC) > 1, ],
+                      abs(contrast_tectivirus_df$LFC) > log2(1.5), ],
           colnames = c("Gene symbol", "Description", "Type", "Subtype", "Source", "Mean normalized counts", "LFC", "Adjusted p value"), rownames = FALSE,
           filter = "top", extensions = c("Buttons", "FixedColumns", "Scroller"), options = list(
             dom = "Brftip",

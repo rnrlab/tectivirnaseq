@@ -89,7 +89,7 @@ ggplot(lysogeny_contrasts_size, aes(x = Contrast, y = Size, fill = DE)) +
     size = 4
   ) +
   scale_fill_manual(values = c("UP" = "red", "DOWN" = "blue")) +
-  ylim(0, 800) +
+  ylim(0, 1200) +
   theme_minimal(base_size = 14) +
   labs(x = NULL, y = "DE genes", fill = "DE")
 ```
@@ -129,7 +129,7 @@ ggplot(lysogeny_contrasts_enrichments, aes(x = Category, y = Count, fill = DE)) 
   scale_fill_manual(values = c("UP" = "red", "DOWN" = "blue")) +
   scale_x_discrete(labels = c("COG", "KEGG", "GO (BP)", "GO (MF)", "GO (CC)", "EC (1)", "EC (2)", "EC (3)")) +
   facet_wrap(~ Contrast, nrow = 3) +
-  scale_y_continuous(limits = c(0, 50), expand = expansion(mult = c(0, 0.05))) +
+  scale_y_continuous(limits = c(0, 65), expand = expansion(mult = c(0, 0.05))) +
   theme_minimal(base_size = 14) +
   theme(strip.text = element_text(face = "bold")) +
   labs(x = NULL, y = "Enrichments", fill = "DE")
@@ -251,8 +251,8 @@ ggplot() +
   ) +
   scale_fill_viridis_c(limits = c(0, 32)) +
   scale_size_continuous(
-    limits = c(1, 250),
-    breaks = c(0, 50, 100, 200, 250)
+    limits = c(1, 300),
+    breaks = c(0, 50, 100, 200, 300)
   ) +
   scale_shape_manual(
     values = c(
@@ -337,7 +337,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "UP"),
-    aes(x = 0.75, y = as.numeric(KEGG) + 0.1, label = "UP"),
+    aes(x = 1, y = as.numeric(KEGG) + 0.1, label = "UP"),
     colour = "red",
     vjust = -0.25,
     fontface = "bold",
@@ -346,7 +346,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "DOWN"),
-    aes(x = 0.75, y = as.numeric(KEGG) - 0.1, label = "DOWN"),
+    aes(x = 1, y = as.numeric(KEGG) - 0.1, label = "DOWN"),
     colour = "blue",
     vjust = -0.25,
     fontface = "bold",
@@ -364,18 +364,18 @@ ggplot() +
     )
   ) +
   scale_x_continuous(
-    limits = c(0, 0.75),
-    breaks = c(0, 0.25, 0.5, 0.75),
-    expand = expansion(mult = c(0, 0.15))
+    limits = c(0, 1),
+    breaks = c(0, 0.25, 0.5, 0.75, 1),
+    expand = expansion(mult = c(0, 0.05))
   ) +
   scale_y_continuous(
     breaks = seq_along(levels(lysogeny_kegg$KEGG)),
     labels = levels(lysogeny_kegg$KEGG)
   ) +
-  scale_fill_viridis_c(limits = c(0, 12)) +
+  scale_fill_viridis_c(limits = c(0, 11)) +
   scale_size_continuous(
-    limits = c(1, 40),
-    breaks = c(0, 10, 20, 30, 40)
+    limits = c(1, 60),
+    breaks = c(0, 10, 20, 40, 60)
   ) +
   scale_shape_manual(
     values = c(
@@ -837,7 +837,7 @@ ggplot(inter_strain_time_course_contrasts_size, aes(x = Group, y = Size, fill = 
   scale_fill_manual(values = c("UP" = "red", "DOWN" = "blue")) +
   scale_x_discrete(labels = c(0, 10, 30, 60, "60-mock")) +
   facet_wrap(~ Contrast, ncol = 1) +
-  ylim(0, 1100) +
+  ylim(0, 1250) +
   theme_minimal(base_size = 14) +
   theme(strip.text = element_text(face = "bold")) +
   labs(x = "Time points (min)", y = "DE genes", fill = "DE")
@@ -885,7 +885,7 @@ ggplot(inter_strain_time_course_contrasts_enrichments, aes(x = Category, y = Cou
         "t30" = "Time point 30",
         "t60" = "Time point 60",
         "t60-mock" = "Time point 60-mock"))) +
-  scale_y_continuous(limits = c(0, 60), expand = expansion(mult = c(0, 0.05))) +
+  scale_y_continuous(limits = c(0, 85), expand = expansion(mult = c(0, 0.05))) +
   theme_minimal(base_size = 14) +
   theme(
     strip.text = element_text(face = "bold"),
@@ -908,39 +908,51 @@ Upset plots were used to examine the overlap of DE genes among pairwise strain c
 #| fig-width: 10
 #| fig-height: 6
 
-upset_contrasts(group = c("t0", "t10", "t30", "t60", "t60-mock"), de_genes = "UP", order = c(
-  "Time point 0 - Strains GIL01 vs GBJ002",
-  "Time point 0 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL01 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GIL01",
-  "Time point 30 - Strains GIL01 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GIL01",
-  "Time point 60 - Strains GIL01 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GIL01",
-  "Time point 60-mock - Strains GIL01 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GIL01"
+upset_contrasts(group = "Strains GIL01 vs GBJ002", de_genes = "UP", order = c(
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
 ))
 
-upset_contrasts(group = c("t0", "t10", "t30", "t60", "t60-mock"), de_genes = "DOWN", order = c(
-  "Time point 0 - Strains GIL01 vs GBJ002",
-  "Time point 0 - Strains GIL16 vs GBJ002",
-  "Time point 0 - Strains GIL16 vs GIL01",
-  "Time point 10 - Strains GIL01 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GIL01",
-  "Time point 30 - Strains GIL01 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GIL01",
-  "Time point 60 - Strains GIL01 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GIL01",
-  "Time point 60-mock - Strains GIL01 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GIL01"
+upset_contrasts(group = "Strains GIL01 vs GBJ002", de_genes = "DOWN", order = c(
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
+
+upset_contrasts(group = "Strains GIL16 vs GBJ002", de_genes = "UP", order = c(
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
+
+upset_contrasts(group = "Strains GIL16 vs GBJ002", de_genes = "DOWN", order = c(
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
+
+upset_contrasts(group = "Strains GIL16 vs GIL01", de_genes = "UP", order = c(
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
+
+upset_contrasts(group = "Strains GIL16 vs GIL01", de_genes = "DOWN", order = c(
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
 ))
 ```
 
@@ -959,7 +971,7 @@ inter_cog <- inter_cog %>%
   rename(Number = DE) %>%
   mutate(
     DE = Direction,
-    Group = paste0("Time point ", Time_point, " - ", Contrast),
+    Group = paste0("Time point ", Time_point),
     COG_letter = str_extract(COG, "\\(([A-Z])\\)") %>% str_remove_all("[\\(\\)]"),
     minus_log10_p = -log10(p)
   )
@@ -976,31 +988,30 @@ ordered_categories <- inter_cog %>%
 
 inter_cog$COG <- factor(inter_cog$COG, levels = ordered_categories)
 inter_cog$Group <- factor(inter_cog$Group, levels = c(
-  "Time point 0 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL01 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GIL01",
-  "Time point 30 - Strains GIL01 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GIL01",
-  "Time point 60 - Strains GIL01 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GBJ002",
-  "Time point 60-mock - Strains GIL01 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GIL01"))
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
 
 inter_cog <- inter_cog %>%
   mutate(
-    y_pos = as.numeric(COG) + ifelse(DE == "UP", 0.1, -0.1)
+    y_pos = as.numeric(COG) +
+      ifelse(
+        DE == "UP",
+        runif(n(), 0.15, 0.35),
+        runif(n(), -0.35, -0.15)
+      )
   )
 
 line_data <- inter_cog %>%
-  distinct(COG, DE, y_pos)
+  distinct(COG, DE, Contrast)
 
 ggplot() +
   geom_hline(
     data = subset(line_data, DE == "UP"),
-    aes(yintercept = y_pos),
+    aes(yintercept = as.numeric(COG) + 0.25),
     colour = "red",
     linetype = "dashed",
     linewidth = 0.75,
@@ -1008,7 +1019,7 @@ ggplot() +
   ) +
   geom_hline(
     data = subset(line_data, DE == "DOWN"),
-    aes(yintercept = y_pos),
+    aes(yintercept = as.numeric(COG) - 0.25),
     colour = "blue",
     linetype = "dashed",
     linewidth = 0.75,
@@ -1016,7 +1027,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "UP"),
-    aes(x = 0.35, y = y_pos, label = "UP"),
+    aes(x = 0.4, y = as.numeric(COG) + 0.25, label = "UP"),
     colour = "red",
     vjust = -0.25,
     fontface = "bold",
@@ -1025,7 +1036,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "DOWN"),
-    aes(x = 0.35, y = y_pos, label = "DOWN"),
+    aes(x = 0.4, y = as.numeric(COG) - 0.25, label = "DOWN"),
     colour = "blue",
     vjust = -0.25,
     fontface = "bold",
@@ -1039,29 +1050,42 @@ ggplot() +
       y = y_pos,
       size = Number,
       fill = minus_log10_p,
-      colour = minus_log10_p,
       shape = Group
     )
   ) +
-  scale_x_continuous(limits = c(0, 0.4), expand = expansion(mult = c(0, 0.05))) +
+  facet_wrap(~ Contrast) +
+  scale_x_continuous(
+    limits = c(0, 0.4),
+    expand = expansion(mult = c(0, 0.15))
+  ) +
   scale_y_continuous(
     breaks = seq_along(levels(inter_cog$COG)),
     labels = levels(inter_cog$COG)
   ) +
-  scale_fill_viridis_c(limits = c(0, 60)) +
-  scale_colour_viridis_c(limits = c(0, 60), guide = "none") +
-  scale_size_continuous(limits = c(1, 350), breaks = c(0, 50, 100, 200, 300, 350)) +
-  scale_shape_manual(values = c(3, 4, 21, 7, 8, 22, 9, 10, 23, 12, 24, 25)) +
+  scale_fill_viridis_c(limits = c(0, 53)) +
+  scale_size_continuous(
+    limits = c(1, 400),
+    breaks = c(0, 50, 100, 200, 300, 400)
+  ) +
+  scale_shape_manual(
+    values = c(
+      "Time point 0" = 21,
+      "Time point 10" = 22,
+      "Time point 30" = 23,
+      "Time point 60" = 24,
+      "Time point 60-mock" = 25
+    )
+  ) +
   labs(
     x = "Gene ratio",
     y = "COG category",
     size = "DE genes",
     fill = expression(paste("Adjusted p value (", -log[10], ")")),
-    shape = "Contrast"
+    shape = "Time point"
   ) +
   guides(
-    fill  = guide_colorbar(order = 1),
-    size  = guide_legend(order = 2),
+    fill = guide_colorbar(order = 1),
+    size = guide_legend(order = 2),
     shape = guide_legend(order = 3)
   ) +
   theme_bw() +
@@ -1076,14 +1100,14 @@ ggplot() +
 #| error: true
 #| label: inter_kegg
 #| code-fold: true
-#| fig-width: 10
+#| fig-width: 14
 #| fig-height: 6
 
 inter_kegg <- inter_kegg %>%
   rename(Number = DE) %>%
   mutate(
     DE = Direction,
-    Group = paste0("Time point ", Time_point, " - ", Contrast),
+    Group = paste0("Time point ", Time_point),
     minus_log10_p = -log10(p)
   )
 
@@ -1098,33 +1122,30 @@ ordered_categories <- inter_kegg %>%
 
 inter_kegg$KEGG <- factor(inter_kegg$KEGG, levels = ordered_categories)
 inter_kegg$Group <- factor(inter_kegg$Group, levels = c(
-  "Time point 0 - Strains GIL01 vs GBJ002",
-  "Time point 0 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL01 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GBJ002",
-  "Time point 10 - Strains GIL16 vs GIL01",
-  "Time point 30 - Strains GIL01 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GBJ002",
-  "Time point 30 - Strains GIL16 vs GIL01",
-  "Time point 60 - Strains GIL01 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GBJ002",
-  "Time point 60 - Strains GIL16 vs GIL01",
-  "Time point 60-mock - Strains GIL01 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GBJ002",
-  "Time point 60-mock - Strains GIL16 vs GIL01"))
+  "Time point 0",
+  "Time point 10",
+  "Time point 30",
+  "Time point 60",
+  "Time point 60-mock"
+))
 
 inter_kegg <- inter_kegg %>%
   mutate(
-    y_pos = as.numeric(KEGG) + ifelse(DE == "UP", 0.1, -0.1)
+    y_pos = as.numeric(KEGG) +
+      ifelse(
+        DE == "UP",
+        runif(n(), 0.15, 0.35),
+        runif(n(), -0.35, -0.15)
+      )
   )
 
 line_data <- inter_kegg %>%
-  distinct(KEGG, DE, y_pos)
+  distinct(KEGG, DE, Contrast)
 
 ggplot() +
   geom_hline(
     data = subset(line_data, DE == "UP"),
-    aes(yintercept = y_pos),
+    aes(yintercept = as.numeric(KEGG) + 0.25),
     colour = "red",
     linetype = "dashed",
     linewidth = 0.75,
@@ -1132,7 +1153,7 @@ ggplot() +
   ) +
   geom_hline(
     data = subset(line_data, DE == "DOWN"),
-    aes(yintercept = y_pos),
+    aes(yintercept = as.numeric(KEGG) - 0.25),
     colour = "blue",
     linetype = "dashed",
     linewidth = 0.75,
@@ -1140,7 +1161,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "UP"),
-    aes(x = 0.7, y = y_pos, label = "UP"),
+    aes(x = 0.9, y = as.numeric(KEGG) + 0.25, label = "UP"),
     colour = "red",
     vjust = -0.25,
     fontface = "bold",
@@ -1149,7 +1170,7 @@ ggplot() +
   ) +
   geom_text(
     data = subset(line_data, DE == "DOWN"),
-    aes(x = 0.7, y = y_pos, label = "DOWN"),
+    aes(x = 0.9, y = as.numeric(KEGG) - 0.25, label = "DOWN"),
     colour = "blue",
     vjust = -0.25,
     fontface = "bold",
@@ -1163,29 +1184,42 @@ ggplot() +
       y = y_pos,
       size = Number,
       fill = minus_log10_p,
-      colour = minus_log10_p,
       shape = Group
     )
   ) +
-  scale_x_continuous(limits = c(0, 0.75), expand = expansion(mult = c(0, 0.05))) +
+  facet_wrap(~ Contrast) +
+  scale_x_continuous(
+    limits = c(0, 1),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
   scale_y_continuous(
     breaks = seq_along(levels(inter_kegg$KEGG)),
     labels = levels(inter_kegg$KEGG)
   ) +
-  scale_fill_viridis_c(limits = c(0, 30)) +
-  scale_colour_viridis_c(limits = c(0, 30), guide = "none") +
-  scale_size_continuous(limits = c(1, 75), breaks = c(0, 10, 25, 50, 75)) +
-  scale_shape_manual(values = c(3, 21, 22, 23, 24, 4, 7, 8, 9, 10, 12, 13, 25, 14)) +
+  scale_fill_viridis_c(limits = c(0, 21)) +
+  scale_size_continuous(
+    limits = c(1, 150),
+    breaks = c(0, 25, 50, 100, 150)
+  ) +
+  scale_shape_manual(
+    values = c(
+      "Time point 0" = 21,
+      "Time point 10" = 22,
+      "Time point 30" = 23,
+      "Time point 60" = 24,
+      "Time point 60-mock" = 25
+    )
+  ) +
   labs(
     x = "Gene ratio",
     y = "KEGG subcategories",
     size = "DE genes",
     fill = expression(paste("Adjusted p value (", -log[10], ")")),
-    shape = "Contrast"
+    shape = "Time point"
   ) +
   guides(
-    fill  = guide_colorbar(order = 1),
-    size  = guide_legend(order = 2),
+    fill = guide_colorbar(order = 1),
+    size = guide_legend(order = 2),
     shape = guide_legend(order = 3)
   ) +
   theme_bw() +
@@ -2023,7 +2057,7 @@ ggplot(intra_strain_time_course_contrasts_size, aes(x = Contrast, y = Size, fill
   ) +
   scale_fill_manual(values = c("UP" = "red", "DOWN" = "blue")) +
   facet_wrap(~ Group, ncol = 1) +
-  ylim(0, 800) +
+  ylim(0, 1500) +
   theme_minimal(base_size = 14) +
   theme(strip.text = element_text(face = "bold")) +
   labs(x = "Contrast", y = "DE genes", fill = "DE")
@@ -2065,7 +2099,7 @@ ggplot(intra_strain_time_course_contrasts_enrichments, aes(x = Category, y = Cou
   scale_fill_manual(values = c("UP" = "red", "DOWN" = "blue")) +
   scale_x_discrete(labels = c("COG", "KEGG", "GO (BP)", "GO (MF)", "GO (CC)", "EC (1)", "EC (2)", "EC (3)")) +
   facet_grid(Group ~ Contrast) +
-  scale_y_continuous(limits = c(0, 18), expand = expansion(mult = c(0, 0.05))) +
+  scale_y_continuous(limits = c(0, 25), expand = expansion(mult = c(0, 0.05))) +
   theme_minimal(base_size = 14) +
   theme(
     strip.text = element_text(face = "bold"),
@@ -2237,10 +2271,10 @@ ggplot() +
     breaks = seq_along(levels(intra_cog$COG)),
     labels = levels(intra_cog$COG)
   ) +
-  scale_fill_viridis_c(limits = c(0, 10)) +
+  scale_fill_viridis_c(limits = c(0, 15)) +
   scale_size_continuous(
-    limits = c(1, 200),
-    breaks = c(0, 50, 100, 150, 200)
+    limits = c(1, 300),
+    breaks = c(0, 50, 100, 200, 300)
   ) +
   scale_shape_manual(
     values = c(
@@ -2366,10 +2400,10 @@ ggplot() +
     breaks = seq_along(levels(intra_kegg$KEGG)),
     labels = levels(intra_kegg$KEGG)
   ) +
-  scale_fill_viridis_c(limits = c(0, 10)) +
+  scale_fill_viridis_c(limits = c(0, 15)) +
   scale_size_continuous(
-    limits = c(1, 75),
-    breaks = c(0, 10, 25, 50, 75)
+    limits = c(1, 150),
+    breaks = c(0, 25, 50, 100, 150)
   ) +
   scale_shape_manual(
     values = c(

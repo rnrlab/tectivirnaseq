@@ -1185,9 +1185,9 @@ create_summary <- function(contrast_name = "contrast", rds_name = "result"){
     contrast_tectivirus_summary <- data.frame(
       Size = c(
         sum(contrast_tectivirus$Adjusted_p_value < 0.05 &
-              contrast_tectivirus$LFC > 1, na.rm = TRUE),
+              contrast_tectivirus$LFC > log2(1.5), na.rm = TRUE),
         sum(contrast_tectivirus$Adjusted_p_value < 0.05 &
-              contrast_tectivirus$LFC < -1, na.rm = TRUE)
+              contrast_tectivirus$LFC < -log2(1.5), na.rm = TRUE)
       ),
       row.names = c("UP", "DOWN"),
       check.names = FALSE
@@ -1246,14 +1246,14 @@ create_summary <- function(contrast_name = "contrast", rds_name = "result"){
       !is.na(out$Adjusted_p_value) &
         !is.na(out$LFC) &
         out$Adjusted_p_value < 0.05 &
-        out$LFC > 1
+        out$LFC > log2(1.5)
     ] <- "UP"
 
     out$DE_status[
       !is.na(out$Adjusted_p_value) &
         !is.na(out$LFC) &
         out$Adjusted_p_value < 0.05 &
-        out$LFC < -1
+        out$LFC < -log2(1.5)
     ] <- "DOWN"
 
     out$DE_status <- factor(
@@ -2168,9 +2168,15 @@ upset_contrasts <- function(group, de_genes = c("UP", "DOWN"), order = NULL) {
   objects <- lapply(obj_names, function(x) get(x, envir = .GlobalEnv))
   names(objects) <- obj_names
   
-  objects <- Filter(function(x) {
-    !is.null(attr(x, "group")) && attr(x, "group") %in% group
-  }, objects)
+  if (length(group) == 1 && startsWith(group, "Strains")) {
+    objects <- Filter(function(x) {
+      !is.null(attr(x, "contrast")) && attr(x, "contrast") %in% group
+    }, objects)
+  } else {
+    objects <- Filter(function(x) {
+      !is.null(attr(x, "group")) && attr(x, "group") %in% group
+    }, objects)
+  }
   
   if (length(objects) < 2) {
     stop("Not enough contrasts found for the specified group(s).")
@@ -2202,7 +2208,11 @@ upset_contrasts <- function(group, de_genes = c("UP", "DOWN"), order = NULL) {
     names(objects) %in% names(gene_sets)
   ]
   
-  if (length(group) == 1) {
+  if (length(group) == 1 && startsWith(group, "Strains")) {
+    set_names <- vapply(objects, function(x) {
+      sub("^t", "Time point ", attr(x, "group"))
+    }, character(1))
+  } else if (length(group) == 1) {
     set_names <- vapply(objects, function(x) {
       attr(x, "contrast")
     }, character(1))
@@ -2960,8 +2970,8 @@ volcano_plot <- function(contrast_df, limits = NULL, tectivirus = FALSE) {
   contrast_df$gene <- contrast_df$Gene_ID
 
   contrast_df$direction <- "N. S."
-  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC > 1] <- "UP"
-  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC < -1] <- "DOWN"
+  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC > log2(1.5)] <- "UP"
+  contrast_df$direction[contrast_df$Adjusted_p_value < 0.05 & contrast_df$LFC < -log2(1.5)] <- "DOWN"
 
   contrast_df$direction <- factor(contrast_df$direction, levels = c("UP", "DOWN", "N. S."))
 
